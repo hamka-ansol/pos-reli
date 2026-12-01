@@ -250,6 +250,7 @@ pre#rcpt{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;line-he
         <option value="order">Potongan seluruh pesanan</option>
         <option value="item">Diskon menu tertentu</option>
         <option value="bxgy">Beli X gratis Y (misal beli 1 gratis 1)</option>
+        <option value="trig">Beli menu tertentu, gratis menu lain</option>
       </select>
       <div id="pValRow" class="row" style="margin-top:6px">
         <div><label for="pType">Satuan</label><select id="pType"><option value="pct">Persen (%)</option><option value="nom">Rupiah (Rp)</option></select></div>
@@ -260,6 +261,7 @@ pre#rcpt{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;line-he
         <div><label for="pY">Gratis (Y)</label><input type="number" id="pY" inputmode="numeric" min="1" value="1"></div>
       </div>
       <div id="pMenuBox" class="hide"><label id="pMenuLbl">Menu yang ikut promo</label><div id="pMenu"></div></div>
+      <div id="pRewardBox" class="hide"><label>Menu hadiah: menu yang digratiskan (wajib pilih)</label><div id="pReward"></div></div>
       <label>Hari berlaku (kosongkan = setiap hari)</label>
       <div class="chips" id="pDays"><label class="chip"><input type="checkbox" value="1" style="width:auto;margin-right:4px">Sen</label><label class="chip"><input type="checkbox" value="2" style="width:auto;margin-right:4px">Sel</label><label class="chip"><input type="checkbox" value="3" style="width:auto;margin-right:4px">Rab</label><label class="chip"><input type="checkbox" value="4" style="width:auto;margin-right:4px">Kam</label><label class="chip"><input type="checkbox" value="5" style="width:auto;margin-right:4px">Jum</label><label class="chip"><input type="checkbox" value="6" style="width:auto;margin-right:4px">Sab</label><label class="chip"><input type="checkbox" value="0" style="width:auto;margin-right:4px">Min</label></div>
       <div class="row">
@@ -436,7 +438,7 @@ function sanitize(o) {
   d.menu = Array.isArray(o.menu) ? o.menu.filter(m => m && m.name).map(m => ({ id: String(m.id || uid()), name: String(m.name).slice(0, 40), price: Math.max(0, Number(m.price) || 0), cat: String(m.cat || 'Lainnya').slice(0, 24) })) : d.menu;
   d.discounts = Array.isArray(o.discounts) ? o.discounts.filter(x => x && x.name).map(x => ({ id: String(x.id || uid()), name: String(x.name).slice(0, 30), type: x.type === 'nom' ? 'nom' : 'pct', value: Math.max(0, Number(x.value) || 0) })) : d.discounts;
   const dt = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
-  d.promos = Array.isArray(o.promos) ? o.promos.filter(p => p && p.name).map(p => ({ id: String(p.id || uid()), name: String(p.name).slice(0, 40), kind: ['order', 'item', 'bxgy'].includes(p.kind) ? p.kind : 'order', type: p.type === 'nom' ? 'nom' : 'pct', value: Math.max(0, Number(p.value) || 0), x: Math.max(1, Math.round(Number(p.x)) || 1), y: Math.max(1, Math.round(Number(p.y)) || 1), items: Array.isArray(p.items) ? p.items.map(String) : [], days: Array.isArray(p.days) ? p.days.map(Number).filter(n => n >= 0 && n <= 6) : [], from: dt(p.from), to: dt(p.to) })) : [];
+  d.promos = Array.isArray(o.promos) ? o.promos.filter(p => p && p.name).map(p => ({ id: String(p.id || uid()), name: String(p.name).slice(0, 40), kind: ['order', 'item', 'bxgy', 'trig'].includes(p.kind) ? p.kind : 'order', type: p.type === 'nom' ? 'nom' : 'pct', value: Math.max(0, Number(p.value) || 0), x: Math.max(1, Math.round(Number(p.x)) || 1), y: Math.max(1, Math.round(Number(p.y)) || 1), items: Array.isArray(p.items) ? p.items.map(String) : [], reward: Array.isArray(p.reward) ? p.reward.map(String) : [], days: Array.isArray(p.days) ? p.days.map(Number).filter(n => n >= 0 && n <= 6) : [], from: dt(p.from), to: dt(p.to) })) : [];
   d.activePromo = typeof o.activePromo === 'string' ? o.activePromo : null;
   const stp = a => (Array.isArray(a) ? a : []).map(x => typeof x === 'string' ? { at: x, tx: '' } : { at: String((x && x.at) || ''), tx: String((x && x.tx) || '') }).filter(x => x.at);
   d.loy = { target: Math.max(3, Math.min(20, Math.round(Number(o.loy && o.loy.target)) || 10)), reward: String((o.loy && o.loy.reward) || d.loy.reward).slice(0, 60), oncePerDay: false };
@@ -545,6 +547,14 @@ function promoToday(p) {
 }
 function curPromo() { const p = D.promos.find(x => x.id === D.activePromo); return p && promoToday(p) ? p : null; }
 function promoAmt(p, items, sub) {
+  if (p.kind === 'trig') {
+    // Setiap X cup menu pemicu memberi hak gratis Y cup menu hadiah (yang termurah di pesanan, dibatasi jumlah menu hadiah yang dipesan)
+    const nT = items.filter(i => p.items.includes(i.id)).reduce((a, i) => a + i.qty, 0);
+    const u = []; items.filter(i => p.reward.includes(i.id)).forEach(i => { for (let k = 0; k < i.qty; k++) u.push(i.price); });
+    u.sort((a, b) => a - b);
+    const n = Math.min(Math.floor(nT / p.x) * p.y, u.length);
+    return u.slice(0, n).reduce((a, b) => a + b, 0);
+  }
   if (p.kind === 'order') return p.type === 'pct' ? Math.round(sub * Math.min(100, p.value) / 100) : Math.round(p.value);
   const el = items.filter(i => p.items.length ? p.items.includes(i.id) : p.kind === 'bxgy');
   if (p.kind === 'item') return el.reduce((a, i) => a + (p.type === 'pct' ? Math.round(i.price * Math.min(100, p.value) / 100) : Math.min(Math.round(p.value), i.price)) * i.qty, 0);
@@ -945,12 +955,18 @@ $('bReset').addEventListener('click', () => {
 const typeTxt = (t, v) => t === 'pct' ? v + '%' : rp(v);
 function promoDesc(p) {
   const names = p.items.map(id => (D.menu.find(m => m.id === id) || {}).name).filter(Boolean).join(', ');
+  const rnames = (p.reward || []).map(id => (D.menu.find(m => m.id === id) || {}).name).filter(Boolean).join(', ');
   let d = p.kind === 'order' ? 'Potongan ' + typeTxt(p.type, p.value) + ' seluruh pesanan'
     : p.kind === 'item' ? 'Diskon ' + typeTxt(p.type, p.value) + ' untuk: ' + (names || '(menu belum dipilih)')
+    : p.kind === 'trig' ? 'Beli ' + p.x + ' (' + (names || '?') + '), gratis ' + p.y + ' (' + (rnames || '?') + ')'
     : 'Beli ' + p.x + ' gratis ' + p.y + (names ? ' untuk: ' + names : ' (semua menu)');
   d += ' · ' + (p.days.length ? p.days.map(n => DN[n]).join(', ') : 'Setiap hari');
   if (p.from || p.to) d += ' · ' + (p.from || '...') + ' s/d ' + (p.to || '...');
   return d;
+}
+function checkedReward() { return [...document.querySelectorAll('#pReward input:checked')].map(x => x.value); }
+function buildRewardChecks(sel) {
+  $('pReward').innerHTML = D.menu.length ? D.menu.map(m => `<label class="line" style="cursor:pointer;margin:0;color:inherit;font-size:15px"><span>${esc(m.name)} · ${rp(m.price)}</span><input type="checkbox" value="${esc(m.id)}" ${sel.includes(m.id) ? 'checked' : ''} style="width:auto"></label>`).join('') : '<div class="mute">Belum ada menu.</div>';
 }
 function checkedMenu() { return [...document.querySelectorAll('#pMenu input:checked')].map(x => x.value); }
 function buildMenuChecks(sel) {
@@ -958,19 +974,20 @@ function buildMenuChecks(sel) {
 }
 function kindUI() {
   const k = $('pKind').value;
-  $('pValRow').classList.toggle('hide', k === 'bxgy'); $('pBxRow').classList.toggle('hide', k !== 'bxgy');
+  $('pValRow').classList.toggle('hide', k === 'bxgy' || k === 'trig'); $('pBxRow').classList.toggle('hide', k !== 'bxgy' && k !== 'trig');
+  $('pRewardBox').classList.toggle('hide', k !== 'trig');
   $('pMenuBox').classList.toggle('hide', k === 'order');
-  $('pMenuLbl').textContent = k === 'item' ? 'Menu yang didiskon (wajib pilih)' : 'Menu yang ikut promo (kosongkan = semua menu)';
+  $('pMenuLbl').textContent = k === 'item' ? 'Menu yang didiskon (wajib pilih)' : k === 'trig' ? 'Menu pemicu: menu yang harus dibeli (wajib pilih)' : 'Menu yang ikut promo (kosongkan = semua menu)';
 }
 function resetPromoForm() {
   editPromoId = null; $('pfTitle').textContent = 'Buat promo';
   ['pName', 'pVal', 'pFrom', 'pTo'].forEach(i => $(i).value = ''); $('pX').value = 1; $('pY').value = 1; $('pKind').value = 'order'; $('pType').value = 'pct';
-  document.querySelectorAll('#pDays input').forEach(x => x.checked = false); buildMenuChecks([]); kindUI();
+  document.querySelectorAll('#pDays input').forEach(x => x.checked = false); buildMenuChecks([]); buildRewardChecks([]); kindUI();
 }
 function renderDiskon() {
   const a = D.promos.find(x => x.id === D.activePromo);
   $('promoStatus').textContent = !a ? 'Belum ada promo aktif. Transaksi memakai harga normal.' : promoToday(a) ? a.name + ' sedang berlaku dan dipasang otomatis di kasir.' : a.name + ' dipilih, tetapi di luar jadwal hari ini sehingga belum dipasang.';
-  buildMenuChecks(checkedMenu()); kindUI();
+  buildMenuChecks(checkedMenu()); buildRewardChecks(checkedReward()); kindUI();
   $('pList').innerHTML = D.promos.length ? D.promos.map(p => `<div class="line"><div><b>${esc(p.name)}</b> ${D.activePromo === p.id ? '<span class="badge ready" style="background:var(--ok);color:#fff">Aktif</span>' : ''}<div class="mute">${esc(promoDesc(p))}</div></div>
     <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end"><button class="btn s" data-pa="${esc(p.id)}" style="padding:7px 10px">${D.activePromo === p.id ? 'Nonaktifkan' : 'Aktifkan'}</button><button class="btn s" data-pe="${esc(p.id)}" style="padding:7px 10px">Ubah</button><button class="btn d" data-px="${esc(p.id)}" style="padding:7px 10px">${promoDel === p.id ? 'Hapus?' : '✕'}</button></div></div>`).join('') : '<div class="mute">Belum ada promo.</div>';
   $('pdList').innerHTML = D.discounts.length ? D.discounts.map(d => `<div class="line"><span>${esc(d.name)} · ${d.type === 'pct' ? d.value + '%' : rp(d.value)}</span><button class="btn d" data-pd="${esc(d.id)}" style="padding:6px 11px">${pdDel === d.id ? 'Hapus?' : '✕'}</button></div>`).join('') : '<div class="mute">Belum ada diskon cepat.</div>';
@@ -979,14 +996,19 @@ $('pKind').addEventListener('change', kindUI);
 $('pCancel').addEventListener('click', resetPromoForm);
 $('pSave').addEventListener('click', () => {
   const name = $('pName').value.trim(), kind = $('pKind').value, type = $('pType').value, value = Number($('pVal').value);
-  const x = Math.round(Number($('pX').value)), y = Math.round(Number($('pY').value)), items = kind === 'order' ? [] : checkedMenu();
+  const x = Math.round(Number($('pX').value)), y = Math.round(Number($('pY').value)), items = kind === 'order' ? [] : checkedMenu(), reward = kind === 'trig' ? checkedReward() : [];
   const days = [...document.querySelectorAll('#pDays input:checked')].map(i => Number(i.value)), from = $('pFrom').value, to = $('pTo').value;
   if (!name) return toast('Nama promo wajib diisi');
-  if (kind !== 'bxgy' && (!(value > 0) || (type === 'pct' && value > 100))) return toast('Nilai diskon tidak valid');
+  if (kind !== 'bxgy' && kind !== 'trig' && (!(value > 0) || (type === 'pct' && value > 100))) return toast('Nilai diskon tidak valid');
   if (kind === 'item' && !items.length) return toast('Pilih minimal satu menu');
-  if (kind === 'bxgy' && (!(x >= 1) || !(y >= 1))) return toast('Isi jumlah beli dan gratis (minimal 1)');
+  if ((kind === 'bxgy' || kind === 'trig') && (!(x >= 1) || !(y >= 1))) return toast('Isi jumlah beli dan gratis (minimal 1)');
+  if (kind === 'trig') {
+    if (!items.length) return toast('Pilih minimal satu menu pemicu');
+    if (!reward.length) return toast('Pilih minimal satu menu hadiah');
+    if (items.some(id => reward.includes(id))) return toast('Menu pemicu dan menu hadiah tidak boleh sama');
+  }
   if (from && to && from > to) return toast('Tanggal mulai harus sebelum tanggal akhir');
-  const obj = { id: editPromoId || uid(), name, kind, type, value: kind === 'bxgy' ? 0 : value, x: x >= 1 ? x : 1, y: y >= 1 ? y : 1, items, days, from, to };
+  const obj = { id: editPromoId || uid(), name, kind, type, value: kind === 'bxgy' || kind === 'trig' ? 0 : value, x: x >= 1 ? x : 1, y: y >= 1 ? y : 1, items, reward, days, from, to };
   const i = D.promos.findIndex(p => p.id === obj.id);
   if (i >= 0) D.promos[i] = obj; else D.promos.push(obj);
   save(); resetPromoForm(); toast('Promo disimpan'); render();
@@ -999,7 +1021,7 @@ $('pList').addEventListener('click', e => {
     editPromoId = p.id; $('pfTitle').textContent = 'Ubah promo'; $('pName').value = p.name; $('pKind').value = p.kind; $('pType').value = p.type;
     $('pVal').value = p.value || ''; $('pX').value = p.x; $('pY').value = p.y; $('pFrom').value = p.from; $('pTo').value = p.to;
     document.querySelectorAll('#pDays input').forEach(c => c.checked = p.days.includes(Number(c.value)));
-    buildMenuChecks(p.items); kindUI(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    buildMenuChecks(p.items); buildRewardChecks(p.reward || []); kindUI(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (x) {
     if (promoDel === x.dataset.px) { D.promos = D.promos.filter(p => p.id !== promoDel); if (D.activePromo === promoDel) D.activePromo = null; promoDel = null; save(); toast('Promo dihapus'); }
     else promoDel = x.dataset.px;
