@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POS Kedai (Offline)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#6f4a2f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f1ea;--card:#fff;--ink:#2a2018;--mute:#7b6b5d;--line:#e6dccf;--brand:#6f4a2f;--soft:#f1e8dd;--ok:#2f7d4f;--bad:#b4401f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--brand);color:#fff;position:sticky;top:0;z-index:5}
+header b{font-size:18px}
+nav{display:flex;gap:6px;overflow-x:auto}
+nav button{padding:9px 14px;border:0;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+nav button.on{background:#fff;color:var(--brand)}
+main{padding:12px;max-width:1200px;margin:0 auto}
+.banner{background:#fff3cd;border:1px solid #e8d58a;color:#5c4a00;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:14px}
+.banner.bad{background:#fde2dc;border-color:#e8a597;color:#7a2512}
+.pos{display:grid;grid-template-columns:1fr 360px;gap:12px}
+@media(max-width:820px){.pos{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+button{font:inherit;cursor:pointer}
+.btn{padding:12px 14px;border-radius:10px;border:0;font-weight:700;background:var(--brand);color:#fff}
+.btn.s{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.d{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
+.chip{padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:#fff;white-space:nowrap}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.item{padding:12px 8px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;min-height:78px}
+.item:active{background:var(--soft)}
+.item b{display:block;font-size:15px}
+.item span{color:var(--mute);font-size:14px}
+.line{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.line:last-child{border-bottom:0}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--soft);font-weight:800}
+.total{display:flex;justify-content:space-between;font-size:20px;font-weight:800;margin:10px 0}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.pm button{padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600}
+.pm button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.quick button{padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}
+.mute{color:var(--mute);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--soft);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12.5px;color:var(--mute)}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.badge.v{background:#fde2dc;border-color:#e8a597;color:#7a2512}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+.modal.on{display:flex}
+.sheet{background:#fff;border-radius:14px;padding:14px;max-width:420px;width:100%;max-height:92vh;overflow:auto}
+#rcptWrap{container-type:inline-size}
+pre#rcpt{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;line-height:1.35;font-size:min(15px,calc((100cqw - 26px)/19.8));background:#fafafa;border:1px dashed #bbb;padding:10px;white-space:pre;overflow-x:auto;margin:0 0 10px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a2018;color:#fff;padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:92vw;text-align:center}
+#toast.on{opacity:1}
+.hide{display:none!important}
+.loy{background:linear-gradient(135deg,var(--brand),#a8744a);color:#fff;border-radius:16px;padding:16px}
+.loy h2{margin:0;font-size:17px}
+.loy .who{opacity:.9;font-size:13px;margin-bottom:12px}
+.lgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.ldot{aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:18px;color:rgba(255,255,255,.75)}
+.ldot.f{background:#fff;border:2px solid #fff;color:var(--brand)}
+.loy .foot{margin-top:12px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.badge.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:10px 0}
+.chk input{width:auto;margin-top:3px}
+.chk label{margin:0;color:inherit}
+#rLogo{display:block;margin:0 auto 8px;max-width:220px;max-height:150px}
+@page{size:58mm auto;margin:0}
+@media print{
+  html,body{margin:0;padding:0;background:#fff}
+  body *{visibility:hidden}
+  #rcptWrap,#rcptWrap *{visibility:visible}
+  #rcptWrap{position:absolute;left:0;top:0;width:48mm;padding:0 0 10mm 0;margin:0}
+  #rcpt{border:0;background:#fff;font-size:calc(100cqw/19.8);line-height:1.3;border:0!important;letter-spacing:0;padding:0!important;margin:0;white-space:pre;overflow:visible}
+  #rLogo{max-width:40mm;max-height:24mm;margin:0 auto 2mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <b id="hShop">POS Kedai</b>
+  <nav id="nav">
+    <button data-t="kasir" class="on">Kasir</button>
+    <button data-t="riwayat">Riwayat</button>
+    <button data-t="rekap">Rekap</button>
+    <button data-t="menu">Menu</button>
+    <button data-t="hpp">HPP</button>
+    <button data-t="diskon">Diskon</button>
+    <button data-t="loyalitas">Loyalitas</button>
+    <button data-t="data">Data</button>
+  </nav>
+</header>
+<main>
+  <div id="warn"></div>
+
+  <!-- KASIR -->
+  <section id="t-kasir">
+    <div class="pos">
+      <div>
+        <div class="box">
+          <input type="search" id="search" placeholder="Cari menu...">
+          <div class="chips" id="chips"></div>
+          <div class="grid" id="menuGrid"></div>
+        </div>
+        <button class="btn s" id="btnClose" style="width:100%;margin-top:10px">Tutup kasir (rekap + cadangan)</button>
+      </div>
+      <div>
+        <div class="box">
+          <div class="line" style="padding-top:0"><div><span class="mute">Anggota</span><div><b id="memName">Tidak ada</b> <span class="mute" id="memInfo"></span></div><div class="mute" id="memPhone"></div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn s hide" id="btnRedeemK" style="padding:7px 10px">Tukar hadiah</button><button class="btn s hide" id="btnMemOff" style="padding:7px 10px">Lepas</button><button class="btn s" id="btnMem" style="padding:7px 10px">Pilih</button></div></div>
+          <div id="memPanel" class="hide" style="background:var(--soft);border-radius:12px;padding:10px;margin:8px 0">
+            <input type="search" id="memQ" placeholder="Nama atau nomor HP" autocomplete="off">
+            <div id="memRes" style="margin-top:6px"></div>
+            <button class="btn s" id="btnMemNew" style="width:100%;margin-top:6px">+ Anggota baru</button>
+            <div id="memNewBox" class="hide">
+              <label for="kName">Nama</label><input type="text" id="kName" maxlength="60" autocomplete="off">
+              <label for="kPhone">Nomor HP</label><input type="tel" id="kPhone" maxlength="18" inputmode="tel" autocomplete="off">
+              <div class="chk"><input type="checkbox" id="kConsent"><label for="kConsent">Pelanggan setuju nama dan nomor HP disimpan untuk program kartu loyalitas.</label></div>
+              <div id="kDup" class="hide" style="color:var(--bad);font-size:13px;margin-bottom:6px"></div>
+              <button class="btn" id="kSave" style="width:100%">Simpan dan pilih</button>
+            </div>
+          </div>
+          <div class="line" style="padding-top:0"><div style="flex:1"><label for="custName" style="margin:0">Nama pelanggan (opsional)</label><input type="text" id="custName" maxlength="30" placeholder="Untuk dipanggil" autocomplete="off"></div><div style="text-align:right;padding-left:12px"><span class="mute">Antrean</span><div><b id="qNext">#1</b></div></div></div>
+          <div id="fixBar" class="banner hide" style="margin:8px 0"><span id="fixTxt"></span> <button class="btn s" id="fixCancel" style="margin-left:6px;padding:6px 10px">Batal koreksi</button></div>
+          <b>Pesanan</b>
+          <div id="cart"></div>
+          <div class="line"><span class="mute">Subtotal</span><b id="cSub">Rp 0</b></div>
+          <div class="line hide" id="promoRow"><div><span class="mute">Promo</span><div><b id="promoName"></b></div></div><div style="display:flex;gap:8px;align-items:center"><b id="promoAmt">Rp 0</b><button class="btn s" id="btnPromo" style="padding:6px 10px">Lepas</button></div></div>
+          <div class="line"><button class="btn s" id="btnDisc" style="padding:8px 12px">Diskon manual</button><b id="cDisc">Rp 0</b></div>
+          <div id="discPanel" class="hide" style="background:var(--soft);border-radius:12px;padding:10px;margin:8px 0">
+            <div class="chips" id="discChips"></div>
+            <div class="row">
+              <select id="dType"><option value="pct">Persen (%)</option><option value="nom">Rupiah (Rp)</option></select>
+              <input type="number" id="dVal" inputmode="numeric" min="0" placeholder="Nilai">
+            </div>
+            <div class="row" style="margin-top:8px"><button class="btn s" id="dRemove">Hapus diskon</button><button class="btn" id="dApply">Terapkan</button></div>
+          </div>
+          <div class="total"><span>Total</span><span id="cTotal">Rp 0</span></div>
+          <label>Metode bayar</label>
+          <div class="row pm" id="pm">
+            <button data-m="Tunai" class="on">Tunai</button>
+            <button data-m="QRIS">QRIS</button>
+            <button data-m="Lainnya">Lainnya</button>
+          </div>
+          <div id="cashBox">
+            <label for="cash">Uang diterima</label>
+            <input type="number" id="cash" inputmode="numeric" min="0" placeholder="0">
+            <div class="quick" id="quick"></div>
+            <div class="total" style="font-size:17px"><span>Kembalian</span><span id="cChange">Rp 0</span></div>
+          </div>
+          <div id="nonCashNote" class="mute hide">Pastikan pembayaran sudah masuk sebelum menekan Bayar.</div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn s" id="btnClear">Kosongkan</button>
+            <button class="btn" id="btnPay">Bayar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIWAYAT -->
+  <section id="t-riwayat" class="hide">
+    <div class="box">
+      <label for="hDate">Tanggal</label>
+      <input type="date" id="hDate">
+      <div id="hList" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- REKAP -->
+  <section id="t-rekap" class="hide">
+    <div class="box">
+      <label for="rMode">Periode</label>
+      <select id="rMode"><option value="d">Per hari (pilih tanggal)</option><option value="d7">7 hari terakhir</option><option value="d30">30 hari terakhir (1 bulan)</option><option value="m">Per bulan (pilih bulan)</option><option value="cu">Rentang tanggal sendiri</option></select>
+      <div id="rDateWrap" style="margin-top:6px"><label for="rDate" id="rDateLbl">Tanggal</label><input type="date" id="rDate"></div>
+      <div id="rCustom" class="row hide" style="margin-top:6px"><div><label for="rFrom">Dari</label><input type="date" id="rFrom"></div><div><label for="rTo">Sampai</label><input type="date" id="rTo"></div></div>
+      <div id="rInfo" class="mute" style="margin-top:8px"></div>
+    </div>
+    <div class="box"><div class="stats" id="rStats"></div></div>
+    <div class="box hide" id="rDaysBox"><b>Rincian per hari</b><div id="rDays" style="margin-top:6px"></div></div>
+    <div class="box"><b>Per metode bayar</b><div id="rPay"></div></div>
+    <div class="box"><b>Diskon diberikan</b><div id="rDisc"></div></div>
+    <div class="box"><b>Menu terlaris</b><div id="rTop"></div></div>
+  </section>
+
+  <!-- MENU -->
+  <section id="t-menu" class="hide">
+    <div class="box">
+      <b id="mfTitle">Tambah menu</b>
+      <label for="mName">Nama</label><input type="text" id="mName" maxlength="40">
+      <div class="row">
+        <div><label for="mPrice">Harga (Rp)</label><input type="number" id="mPrice" inputmode="numeric" min="0"></div>
+        <div><label for="mCat">Kategori</label><input type="text" id="mCat" maxlength="24" list="catList" placeholder="Contoh: Kopi"></div>
+      </div>
+      <datalist id="catList"></datalist>
+      <div class="row" style="margin-top:10px"><button class="btn s" id="mCancel">Batal</button><button class="btn" id="mSave">Simpan</button></div>
+    </div>
+    <div class="box"><div id="mList"></div></div>
+    <p class="mute">Menu awal hanya contoh. Ubah nama dan harganya sesuai kedai Anda.</p>
+  </section>
+
+    <!-- HPP -->
+  <section id="t-hpp" class="hide">
+    <div class="box">
+      <b id="ingTitle">Tambah bahan</b>
+      <p class="mute" style="margin:4px 0">Isi sesuai kemasan yang dibeli, misalnya susu 1000 ml seharga Rp 18.000. Kemasan (cup, tutup, sedotan) juga dimasukkan sebagai bahan dengan satuan pcs.</p>
+      <label for="ingName">Nama bahan</label><input type="text" id="ingName" maxlength="40">
+      <div class="row">
+        <div><label for="ingUnit">Satuan</label><select id="ingUnit"><option value="g">gram</option><option value="ml">ml</option><option value="pcs">pcs</option></select></div>
+        <div><label for="ingQty">Isi kemasan</label><input type="number" id="ingQty" inputmode="decimal" min="0" step="any"></div>
+        <div><label for="ingPrice">Harga beli (Rp)</label><input type="number" id="ingPrice" inputmode="numeric" min="0"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn s" id="ingCancel">Batal</button><button class="btn" id="ingSave">Simpan bahan</button></div>
+    </div>
+    <div class="box"><b>Daftar bahan</b><div id="ingList" style="margin-top:6px"></div></div>
+    <div class="box">
+      <b>Resep per menu</b>
+      <label for="rcMenu">Menu</label><select id="rcMenu"></select>
+      <div id="rcLines" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:8px;align-items:flex-end">
+        <div style="flex:2"><label for="rcIng">Bahan</label><select id="rcIng"></select></div>
+        <div><label for="rcQty" id="rcQtyLbl">Takaran</label><input type="number" id="rcQty" inputmode="decimal" min="0" step="any"></div>
+        <div style="flex:none"><button class="btn" id="rcAdd">Tambah</button></div>
+      </div>
+      <div class="stats" id="rcSum" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px;align-items:flex-end"><div style="flex:2"><label for="rcCopy">Salin resep dari menu lain</label><select id="rcCopy"></select></div><div style="flex:none"><button class="btn s" id="rcCopyBtn">Salin</button></div></div>
+    </div>
+    <div class="box"><b>HPP semua menu</b><div id="hpAll" style="margin-top:6px"></div>
+      <p class="mute" style="margin:8px 0 0">HPP dihitung dari harga beli bahan saat ini dan dicatat pada setiap transaksi saat terjadi, sehingga laporan lama tidak berubah ketika harga bahan berubah. Stok bahan belum dilacak.</p></div>
+  </section>
+
+  <!-- DISKON -->
+  <section id="t-diskon" class="hide">
+    <div class="box"><b>Promo aktif</b><div id="promoStatus" class="mute" style="margin-top:4px"></div></div>
+    <div class="box">
+      <b id="pfTitle">Buat promo</b>
+      <label for="pName">Nama promo</label><input type="text" id="pName" maxlength="40" placeholder="Contoh: Promo Jumat">
+      <label for="pKind">Jenis promo</label>
+      <select id="pKind">
+        <option value="order">Potongan seluruh pesanan</option>
+        <option value="item">Diskon menu tertentu</option>
+        <option value="bxgy">Beli X gratis Y (misal beli 1 gratis 1)</option>
+      </select>
+      <div id="pValRow" class="row" style="margin-top:6px">
+        <div><label for="pType">Satuan</label><select id="pType"><option value="pct">Persen (%)</option><option value="nom">Rupiah (Rp)</option></select></div>
+        <div><label for="pVal">Nilai</label><input type="number" id="pVal" inputmode="numeric" min="0"></div>
+      </div>
+      <div id="pBxRow" class="row hide" style="margin-top:6px">
+        <div><label for="pX">Beli (X)</label><input type="number" id="pX" inputmode="numeric" min="1" value="1"></div>
+        <div><label for="pY">Gratis (Y)</label><input type="number" id="pY" inputmode="numeric" min="1" value="1"></div>
+      </div>
+      <div id="pMenuBox" class="hide"><label id="pMenuLbl">Menu yang ikut promo</label><div id="pMenu"></div></div>
+      <label>Hari berlaku (kosongkan = setiap hari)</label>
+      <div class="chips" id="pDays"><label class="chip"><input type="checkbox" value="1" style="width:auto;margin-right:4px">Sen</label><label class="chip"><input type="checkbox" value="2" style="width:auto;margin-right:4px">Sel</label><label class="chip"><input type="checkbox" value="3" style="width:auto;margin-right:4px">Rab</label><label class="chip"><input type="checkbox" value="4" style="width:auto;margin-right:4px">Kam</label><label class="chip"><input type="checkbox" value="5" style="width:auto;margin-right:4px">Jum</label><label class="chip"><input type="checkbox" value="6" style="width:auto;margin-right:4px">Sab</label><label class="chip"><input type="checkbox" value="0" style="width:auto;margin-right:4px">Min</label></div>
+      <div class="row">
+        <div><label for="pFrom">Mulai (opsional)</label><input type="date" id="pFrom"></div>
+        <div><label for="pTo">Sampai (opsional)</label><input type="date" id="pTo"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn s" id="pCancel">Batal</button><button class="btn" id="pSave">Simpan promo</button></div>
+    </div>
+    <div class="box"><b>Daftar promo</b><div id="pList" style="margin-top:6px"></div>
+      <p class="mute" style="margin:8px 0 0">Hanya satu promo yang bisa aktif. Promo aktif dipasang otomatis di kasir selama jadwalnya cocok, dan kasir bisa melepasnya untuk satu transaksi.</p></div>
+    <div class="box">
+      <b>Diskon cepat</b>
+      <p class="mute" style="margin:4px 0">Pilihan diskon yang muncul di layar kasir. Diskon lain tetap bisa diketik langsung.</p>
+      <div class="row">
+        <div><label for="pdName">Nama</label><input type="text" id="pdName" maxlength="30" placeholder="Contoh: Member"></div>
+        <div><label for="pdType">Jenis</label><select id="pdType"><option value="pct">Persen (%)</option><option value="nom">Rupiah (Rp)</option></select></div>
+        <div><label for="pdVal">Nilai</label><input type="number" id="pdVal" inputmode="numeric" min="0"></div>
+      </div>
+      <button class="btn" id="pdSave" style="margin-top:10px;width:100%">Tambah diskon</button>
+      <div id="pdList" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- LOYALITAS -->
+  <section id="t-loyalitas" class="hide">
+    <div class="box"><div class="stats" id="lStats"></div></div>
+    <div class="box">
+      <input type="search" id="lQ" placeholder="Cari anggota (nama atau nomor HP)" autocomplete="off">
+      <button class="btn s" id="lNew" style="width:100%;margin-top:8px">+ Anggota baru</button>
+      <div id="lNewBox" class="hide">
+        <label for="lName">Nama</label><input type="text" id="lName" maxlength="60" autocomplete="off">
+        <label for="lPhone">Nomor HP</label><input type="tel" id="lPhone" maxlength="18" inputmode="tel" autocomplete="off">
+        <div class="chk"><input type="checkbox" id="lConsent"><label for="lConsent">Pelanggan setuju nama dan nomor HP disimpan untuk program kartu loyalitas.</label></div>
+        <div id="lDup" class="hide" style="color:var(--bad);font-size:13px;margin-bottom:6px"></div>
+        <div class="row"><button class="btn s" id="lCancel">Batal</button><button class="btn" id="lSave">Simpan</button></div>
+      </div>
+      <div id="lList" style="margin-top:8px"></div>
+    </div>
+    <div id="lDetail"></div>
+    <div class="box"><b>Pelanggan paling sering datang</b><div id="lTop" style="margin-top:6px"></div></div>
+    <div class="box">
+      <b>Pengaturan loyalitas</b>
+      <label for="lTarget">Jumlah stempel untuk 1 hadiah</label><input type="number" id="lTarget" min="3" max="20" inputmode="numeric">
+      <label for="lReward">Hadiah</label><input type="text" id="lReward" maxlength="60">
+      <button class="btn" id="lSaveSet" style="width:100%">Simpan pengaturan</button>
+      <button class="btn s" id="lCsv" style="width:100%;margin-top:8px">Salin daftar anggota (CSV)</button>
+      <p class="mute" style="margin:8px 0 0">Hadiah hanya dicatat sebagai sudah ditukar. Pemberian hadiahnya dilakukan manual oleh kasir.</p>
+    </div>
+  </section>
+
+  <!-- DATA -->
+  <section id="t-data" class="hide">
+    <div class="box">
+      <label for="dShop">Nama kedai (tampil di struk)</label><input type="text" id="dShop" maxlength="40">
+      <label for="dAddr">Alamat (tampil di bawah nama kedai, maks. 4 baris)</label><textarea id="dAddr" rows="3" maxlength="120" placeholder="Contoh: Jl. ... No. ..., Makassar"></textarea>
+      <label for="dFoot">Pesan di bawah struk</label><input type="text" id="dFoot" maxlength="40">
+      <button class="btn" id="dSaveSet" style="margin-top:10px;width:100%">Simpan</button>
+    </div>
+    <div class="box">
+      <b>Logo struk</b>
+      <div style="margin:8px 0;text-align:center"><img id="logoPrev" class="hide" alt="Logo" style="max-width:200px;max-height:110px;background:#fff;border:1px solid var(--line);padding:6px"><div id="logoNone" class="mute">Belum ada logo.</div></div>
+      <div class="row"><button class="btn" id="logoUp">Unggah logo</button><button class="btn s" id="logoSample">Pakai logo bawaan</button></div>
+      <button class="btn d" id="logoDel" style="width:100%;margin-top:8px">Hapus logo</button>
+      <input type="file" id="logoFile" accept="image/*" class="hide">
+      <p class="mute" style="margin:8px 0 0">Area kosong di sekitar logo dipotong otomatis, lalu logo diubah menjadi hitam-putih dan diperkecil agar cocok untuk printer thermal. Warna terang akan menjadi hitam.</p>
+    </div>
+    <div class="box">
+      <b>Cadangan lengkap (semua data)</b>
+      <p class="mute">Data tersimpan di browser tablet ini saja. Lakukan cadangan rutin dan simpan filenya di tempat lain (Google Drive, WhatsApp ke diri sendiri, atau flashdisk).</p>
+      <div class="row"><button class="btn" id="bBackup">Unduh cadangan</button><button class="btn s" id="bRestore">Pulihkan dari file</button></div>
+      <input type="file" id="bFile" accept=".json,application/json" class="hide">
+      <textarea id="bText" class="hide" rows="5" readonly style="margin-top:8px;font:11px monospace"></textarea>
+      <button class="btn s" id="bCsv" style="width:100%;margin-top:8px">Salin transaksi sebagai CSV</button>
+    </div>
+    <div class="box">
+      <b>Cadangan transaksi per periode</b>
+      <p class="mute" style="margin:4px 0 8px">Simpan transaksi pada rentang waktu tertentu. Untuk memulihkan seluruh data, tetap gunakan cadangan lengkap di atas.</p>
+      <label for="bpMode">Periode</label>
+      <select id="bpMode"><option value="d1">Hari ini</option><option value="d7" selected>7 hari terakhir</option><option value="d30">30 hari terakhir (1 bulan)</option><option value="mt">Bulan ini</option><option value="cu">Rentang tanggal sendiri</option></select>
+      <div id="bpCustom" class="row hide" style="margin-top:6px"><div><label for="bpFrom">Dari</label><input type="date" id="bpFrom"></div><div><label for="bpTo">Sampai</label><input type="date" id="bpTo"></div></div>
+      <div id="bpInfo" class="mute" style="margin:8px 0"></div>
+      <div class="row"><button class="btn" id="bpJson">Unduh cadangan (JSON)</button><button class="btn s" id="bpCsv">Unduh CSV</button></div>
+      <p class="mute" style="margin:8px 0 0">File JSON periode bisa digabungkan lewat tombol "Pulihkan dari file": hanya transaksi yang belum ada yang ditambahkan, data lain tidak diubah. Stempel loyalitas tidak ikut dipulihkan. CSV untuk dibuka di Excel atau Google Sheets.</p>
+    </div>
+    <div class="box">
+      <b>Hapus semua data</b>
+      <p class="mute">Menghapus menu, transaksi, dan pengaturan di perangkat ini. Tidak bisa dibatalkan.</p>
+      <button class="btn d" id="bReset">Hapus semua data</button>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="rModal"><div class="sheet">
+  <b id="rTitle">Struk</b>
+  <div id="rcptWrap"><img id="rLogo" class="hide" alt="Logo kedai"><pre id="rcpt"></pre></div>
+  <div class="row">
+    <button class="btn s" id="rBar">Struk barista</button>
+    <button class="btn s" id="rCopy">Salin</button>
+    <button class="btn s" id="rPrint">Cetak (RawBT)</button>
+    <button class="btn" id="rBle">Cetak langsung</button>
+    <button class="btn" id="rClose">Tutup</button>
+  </div>
+  <p class="mute" style="margin:8px 0 0">Tombol Cetak memakai printer yang terhubung ke perangkat. Cetak ke printer thermal akan disiapkan setelah printernya ada.</p>
+</div></div>
+<div class="modal" id="cModal"><div class="sheet">
+  <b>Tutup kasir</b>
+  <div id="cBody" style="margin:8px 0"></div>
+  <div class="row"><button class="btn s" id="cShare">Bagikan cadangan</button><button class="btn" id="cBackup">Unduh cadangan</button></div>
+  <button class="btn s" id="cClose" style="width:100%;margin-top:8px">Tutup</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const KEY = 'pos_kedai_v2';
+const BRAND_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMkAAAC0AQAAAAAWATW3AAADZ0lEQVR42u2XTY7cRBSAvypbPY6EaCM2LEaDERcILBFKm5sMN+AAkaYQC1jOBZD6CNwAJ+lFVihH8IxYhBXuaCQqSdmPhcvuctsVAhpBRsILd9uf3/N7r95PWQmR41tN9Hhn0bMoks+j6JUAL4vldxl4er2ELBVUYiIWimEbN76JIxtBHbi4VBdH8vfDqwFzm+ul3iBl4qiMoyKO8jjK4n6tSGJSyqSQLrv7MB7exLxjlfJ0GV2V7L8ARKnD7ceAZltzKcALH3AANgYQ1h1ciBhIRKRhI9KxEaPBvvIlQHtI0Lo3w/p09Qs/miHQANwAbP1dNxi/9VXjT7Mi2jKonubwcHJHSAAjjLYEqPPpunFLMVzRoarEyBFyJBbHCsqJYxrgS7BkcH+mUFU+YzOqI7QCmiDsAcqAmhJS6iOUDzWlZ1IFDC9pjlA5FKliMYY6mmy9r8ZOkfqrFE1jSJal9FvlfOmWUBaT6hYUjobtFUByF6ZeDKVxlC09tm7+LQv1m6TsbUfDxZD6hwoPiVMvlsOylERROZc7mFEBbRkUrR5HYA3c1MFi6rA58qwJopmO0/EGKE+CuOgxKdq+Y6dj39bhxN15DcVEYQpXQyD3Uyk9t0tPdgTedDt9yHhD1dyv82H4mxnKhy1DOVxq5Y3M+ikOBWTpRGo1nPKZQmWAj7y4pgCN8bH+xq/9CnJFCUi9kf6AtYiIVGzEiBh1WHi5Z8PfcI+t7PT3Lm6//0f/AWpNuEmYoJtt+zyCGlxMYd1YF0FP8mYXQd9xVS0jucfjMiKVF2m2jDpKk0ekCpPFXC7JI345JBrDSQgnyM72h+FHTTlHL+fRHdDzkl/7/49o8wmq4cfekMq4oWX37cR8LFxUJ40SNk3S3/JS39P2jskZ+zrs85LBaaVo6Ir6upi8a407h1NO3INiV4eoKwoLSY3Fke1CM9yDTe0u1vJEGi44Cc1wX1XqEMjsKFC1IyelUTJsf/XwqO67uPqF0ypEFrD9Yt3n06PIX+72QBWuRDh8i+l2r0eqzbPrcXRPXMYNc617Tf3T0Xr98UMHhvVv6vfLSXg/6R7llED2oXvxWYgyTXHez5N0+MTwKH2PD0wLsMr4+ix8V9Lwvs+qhrPbag4ujtK3V+jzUESkE/n5cDXm4UI13IEu+ifDSkN53nReWAAAAABJRU5ErkJggg==';
+const BRAND_ADDRESS = 'Jl. Raya Tellesang No.9,\nTellesang, Kec. Pitumpanua,\nKabupaten Wajo,\nSulawesi Selatan 90992';
+const DEFAULT = () => ({
+  shop: "Reli Coffee", footer: "Terima kasih", seq: 0, lastBackup: null,
+  menu: [
+    {"id": "mwrjt1e575kt", "name": "Kopi Reli Spesial", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrjtjtve246", "name": "Kopi Reli Legit", "price": 10000, "cat": "Es Kopi"},
+    {"id": "mwrjtwz0sbl5", "name": "Americano", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrju8jyqp6n", "name": "Butterscotch Latte", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrjui6n7zkc", "name": "Vanilla Latte", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrjuqi5yyib", "name": "Caramel Latte", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrjuwq6w3ck", "name": "Hazelnut Latte", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrjv7d616zo", "name": "Pandan Latte", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrjvi5rj9ei", "name": "Hazelnut Caramel Latte", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrjvydlfel4", "name": "Tiramisu Latte", "price": 13000, "cat": "Es Kopi"},
+    {"id": "mwrk040gyhuh", "name": "Dark Chocolate", "price": 13000, "cat": "Powder Milk Base"},
+    {"id": "mwrk0i8q0o1r", "name": "Green Tea", "price": 13000, "cat": "Powder Milk Base"},
+    {"id": "mwrk0ny0lybw", "name": "Thai Tea", "price": 13000, "cat": "Powder Milk Base"},
+    {"id": "mwrk14ti1ej0", "name": "Cookies n Cream", "price": 13000, "cat": "Powder Milk Base"},
+    {"id": "mwrk1k7p5wat", "name": "Lemon Tea", "price": 10000, "cat": "Tea Base"},
+    {"id": "mwrk1trh89bd", "name": "Lychee Tea", "price": 10000, "cat": "Tea Base"},
+    {"id": "mwrk25z5j1t4", "name": "Susu Reli Vanila", "price": 13000, "cat": "Susu Reli"},
+    {"id": "mwrk2g5jkbwq", "name": "Susu Reli Caramel", "price": 13000, "cat": "Susu Reli"},
+    {"id": "mwrk2ujpbs4y", "name": "Susu Reli Tiramisu", "price": 13000, "cat": "Susu Reli"},
+    {"id": "mwrk3c1t7z2s", "name": "Susu Reli Hazelchoco", "price": 15000, "cat": "Susu Reli"},
+    {"id": "hot-americano", "name": "Americano Hot", "price": 13000, "cat": "Hot"},
+    {"id": "hot-kopi-reli-legit", "name": "Kopi Reli Legit Hot", "price": 10000, "cat": "Hot"},
+    {"id": "hot-susu-reli-vanila", "name": "Susu Reli Vanila Hot", "price": 10000, "cat": "Hot"},
+    {"id": "hot-susu-reli-caramel", "name": "Susu Reli Caramel Hot", "price": 10000, "cat": "Hot"},
+    {"id": "hot-susu-reli-tiramisu", "name": "Susu Reli Tiramisu Hot", "price": 10000, "cat": "Hot"},
+    {"id": "hot-susu-reli-hazelchoco", "name": "Susu Reli Hazelchoco Hot", "price": 12000, "cat": "Hot"}
+  ],
+  discounts: [
+    {"id": "d1", "name": "Diskon 10%", "type": "pct", "value": 10},
+    {"id": "d2", "name": "Potongan 5rb", "type": "nom", "value": 5000}
+  ],
+  promos: [], activePromo: null,
+  members: [], loy: { target: 10, reward: '1 minuman gratis', oncePerDay: false },
+  logo: BRAND_LOGO, address: BRAND_ADDRESS, ingredients: [], recipes: {},
+  tx: []
+});
+let D = DEFAULT(), storageOK = true, notes = {}, noteOpen = null, fixTx = null, custName = '', baristaMode = false, cart = {}, method = 'Tunai', cat = 'Semua', editId = null, delId = null, resetArm = false, viewTx = null, tab = 'kasir', disc = null, discOpen = false, pdDel = null, promoOff = false, editPromoId = null, promoDel = null, curMember = null, memOpen = false, selMember = null, memDel = null, redeemArm = null, dupArm = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rp = n => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
+const num = n => new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
+const z = n => String(n).padStart(2, '0');
+const dk = (d = new Date()) => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+const fmtT = iso => new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); }
+
+/* ---------- storage ---------- */
+function sanitize(o) {
+  const d = DEFAULT(); if (!o || typeof o !== 'object') return d;
+  d.shop = String(o.shop || d.shop).slice(0, 40); d.footer = String(o.footer ?? d.footer).slice(0, 40);
+  d.seq = Math.max(0, Number(o.seq) || 0); d.lastBackup = typeof o.lastBackup === 'string' ? o.lastBackup : null;
+  d.menu = Array.isArray(o.menu) ? o.menu.filter(m => m && m.name).map(m => ({ id: String(m.id || uid()), name: String(m.name).slice(0, 40), price: Math.max(0, Number(m.price) || 0), cat: String(m.cat || 'Lainnya').slice(0, 24) })) : d.menu;
+  d.discounts = Array.isArray(o.discounts) ? o.discounts.filter(x => x && x.name).map(x => ({ id: String(x.id || uid()), name: String(x.name).slice(0, 30), type: x.type === 'nom' ? 'nom' : 'pct', value: Math.max(0, Number(x.value) || 0) })) : d.discounts;
+  const dt = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
+  d.promos = Array.isArray(o.promos) ? o.promos.filter(p => p && p.name).map(p => ({ id: String(p.id || uid()), name: String(p.name).slice(0, 40), kind: ['order', 'item', 'bxgy'].includes(p.kind) ? p.kind : 'order', type: p.type === 'nom' ? 'nom' : 'pct', value: Math.max(0, Number(p.value) || 0), x: Math.max(1, Math.round(Number(p.x)) || 1), y: Math.max(1, Math.round(Number(p.y)) || 1), items: Array.isArray(p.items) ? p.items.map(String) : [], days: Array.isArray(p.days) ? p.days.map(Number).filter(n => n >= 0 && n <= 6) : [], from: dt(p.from), to: dt(p.to) })) : [];
+  d.activePromo = typeof o.activePromo === 'string' ? o.activePromo : null;
+  const stp = a => (Array.isArray(a) ? a : []).map(x => typeof x === 'string' ? { at: x, tx: '' } : { at: String((x && x.at) || ''), tx: String((x && x.tx) || '') }).filter(x => x.at);
+  d.loy = { target: Math.max(3, Math.min(20, Math.round(Number(o.loy && o.loy.target)) || 10)), reward: String((o.loy && o.loy.reward) || d.loy.reward).slice(0, 60), oncePerDay: false };
+  d.members = Array.isArray(o.members) ? o.members.filter(m => m && m.phone).map(m => ({ id: String(m.id || m.phone), name: String(m.name || '').slice(0, 60), phone: String(m.phone).slice(0, 18), stamps: stp(m.stamps), redeemed: (Array.isArray(m.redeemed) ? m.redeemed : []).map(r => ({ at: String((r && r.at) || ''), stamps: Math.max(0, Number(r && r.stamps) || 0) })), consent: !!m.consent, createdAt: String(m.createdAt || new Date().toISOString()) })) : [];
+  d.logo = typeof o.logo === 'string' && o.logo.startsWith('data:image/') && o.logo.length < 400000 ? o.logo : '';
+  d.address = String(o.address || '').slice(0, 120);
+  d.ingredients = Array.isArray(o.ingredients) ? o.ingredients.filter(x => x && x.name).map(x => ({ id: String(x.id || uid()), name: String(x.name).slice(0, 40), unit: ['g', 'ml', 'pcs'].includes(x.unit) ? x.unit : 'g', qty: Math.max(0, Number(x.qty) || 0), price: Math.max(0, Number(x.price) || 0) })) : [];
+  d.recipes = {};
+  if (o.recipes && typeof o.recipes === 'object') Object.entries(o.recipes).forEach(([mid, arr]) => { if (Array.isArray(arr)) d.recipes[String(mid)] = arr.filter(r => r && r.ing).map(r => ({ ing: String(r.ing), qty: Math.max(0, Number(r.qty) || 0) })); });
+  d.tx = Array.isArray(o.tx) ? o.tx.filter(t => t && Array.isArray(t.items)).map(t => ({
+    id: String(t.id || uid()), no: Number(t.no) || 0, at: String(t.at || new Date().toISOString()),
+    items: t.items.map(i => ({ id: String(i.id || ''), name: String(i.name || '').slice(0, 40), price: Number(i.price) || 0, qty: Math.max(1, Number(i.qty) || 1), note: String(i.note || '').slice(0, 60), cost: i.cost == null || i.cost === '' ? null : Math.max(0, Number(i.cost) || 0) })),
+    total: Number(t.total) || 0, disc: Math.max(0, Number(t.disc) || 0), sub: (Number(t.total) || 0) + Math.max(0, Number(t.disc) || 0), discLabel: String(t.discLabel || '').slice(0, 30), promoAmt: Math.max(0, Number(t.promoAmt) || 0), promoLabel: String(t.promoLabel || '').slice(0, 40), customAmt: t.customAmt != null ? Math.max(0, Number(t.customAmt) || 0) : Math.max(0, (Number(t.disc) || 0) - (Number(t.promoAmt) || 0)), customLabel: String(t.customLabel != null ? t.customLabel : (t.discLabel || '')).slice(0, 30), method: String(t.method || 'Tunai'), q: Math.max(0, Math.round(Number(t.q)) || 0), fixes: Math.max(0, Math.round(Number(t.fixes)) || 0), fixedBy: Math.max(0, Math.round(Number(t.fixedBy)) || 0), cust: String(t.cust || '').slice(0, 30), memberId: String(t.memberId || ''), memberName: String(t.memberName || '').slice(0, 60), stamped: !!t.stamped, stampNote: String(t.stampNote || '').slice(0, 60), paid: Number(t.paid) || 0, change: Number(t.change) || 0, void: !!t.void
+  })) : [];
+  return d;
+}
+function load() {
+  try { const r = localStorage.getItem(KEY); if (r) D = sanitize(JSON.parse(r)); }
+  catch (e) { storageOK = false; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(D)); }
+  catch (e) { storageOK = false; renderWarn(); }
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+
+function renderWarn() {
+  let h = '';
+  if (!storageOK) h += '<div class="banner bad">Penyimpanan browser tidak tersedia. Data TIDAK akan tersimpan. Buka file ini langsung dengan Chrome, bukan dari dalam aplikasi lain atau mode penyamaran.</div>';
+  const lb = D.lastBackup ? new Date(D.lastBackup) : null;
+  const days = lb ? Math.floor((Date.now() - lb.getTime()) / 864e5) : null;
+  if (D.tx.length && !(lb && dk(lb) === dk())) h += `<div class="banner${days === null || days >= 3 ? ' bad' : ''}">${lb ? (days >= 1 ? 'Cadangan terakhir ' + days + ' hari lalu.' : 'Belum dicadangkan hari ini.') : 'Data belum pernah dicadangkan.'} <button class="btn s" id="wBackup" style="margin-left:6px;padding:6px 10px">Cadangkan sekarang</button></div>`;
+  $('warn').innerHTML = h;
+}
+
+$('warn').addEventListener('click', e => { if (e.target.closest('#wBackup')) toast(doBackup() ? 'Cadangan diunduh' : 'Buka tab Data untuk mencadangkan'); });
+
+/* ---------- tutup kasir ---------- */
+function closeSummary() {
+  const k = dk(), tt = D.tx.filter(t => dk(new Date(t.at)) === k), ok = tt.filter(t => !t.void), by = {};
+  ok.forEach(t => { by[t.method] = (by[t.method] || 0) + t.total; });
+  const lb = D.lastBackup ? fmtT(D.lastBackup) : 'belum pernah';
+  return `<div class="line"><span>Transaksi</span><b>${ok.length}</b></div><div class="line"><span>Omzet</span><b>${rp(ok.reduce((a, t) => a + t.total, 0))}</b></div>` +
+    Object.entries(by).map(([m, v]) => `<div class="line"><span class="mute">${esc(m)}</span><b>${rp(v)}</b></div>`).join('') +
+    `<div class="line"><span class="mute">Diskon diberikan</span><b>${rp(ok.reduce((a, t) => a + t.disc, 0))}</b></div><div class="line"><span class="mute">Dibatalkan</span><b>${tt.length - ok.length}</b></div><div class="mute" style="margin-top:6px">Cadangan terakhir: ${esc(lb)}</div>`;
+}
+$('btnClose').addEventListener('click', () => { $('cBody').innerHTML = closeSummary(); $('cModal').classList.add('on'); });
+$('cClose').addEventListener('click', () => $('cModal').classList.remove('on'));
+$('cBackup').addEventListener('click', () => { toast(doBackup() ? 'Cadangan diunduh' : 'Buka tab Data untuk mencadangkan'); $('cBody').innerHTML = closeSummary(); });
+$('cShare').addEventListener('click', async () => {
+  try {
+    const f = new File([JSON.stringify(D, null, 1)], 'cadangan-pos-' + dk() + '.json', { type: 'application/json' });
+    if (!navigator.canShare || !navigator.canShare({ files: [f] })) return toast('Berbagi tidak didukung. Pakai Unduh cadangan.');
+    await navigator.share({ files: [f], title: 'Cadangan POS ' + dk() });
+    D.lastBackup = new Date().toISOString(); save(); renderWarn(); $('cBody').innerHTML = closeSummary(); toast('Cadangan dibagikan');
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('Gagal membagikan'); }
+});
+
+/* ---------- tabs ---------- */
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.t;
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
+  ['kasir', 'riwayat', 'rekap', 'menu', 'hpp', 'diskon', 'loyalitas', 'data'].forEach(t => $('t-' + t).classList.toggle('hide', t !== tab));
+  if (tab === 'data') { $('dShop').value = D.shop; $('dFoot').value = D.footer; $('dAddr').value = D.address; }
+  if (tab === 'loyalitas') fillLoy(true);
+  if (tab === 'data') renderBp();
+  render();
+});
+
+/* ---------- kasir ---------- */
+function cats() { return ['Semua', ...new Set(D.menu.map(m => m.cat))]; }
+function renderMenuGrid() {
+  const c = cats(); if (!c.includes(cat)) cat = 'Semua';
+  $('chips').innerHTML = c.map(x => `<button class="chip${x === cat ? ' on' : ''}" data-c="${esc(x)}">${esc(x)}</button>`).join('');
+  const q = $('search').value.trim().toLowerCase();
+  const list = D.menu.filter(m => (cat === 'Semua' || m.cat === cat) && (!q || m.name.toLowerCase().includes(q)));
+  $('menuGrid').innerHTML = list.length ? list.map(m => `<button class="item" data-id="${esc(m.id)}"><b>${esc(m.name)}</b><span>${rp(m.price)}</span></button>`).join('') : '<div class="mute">Menu kosong. Tambahkan di tab Menu.</div>';
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; renderMenuGrid(); } });
+$('search').addEventListener('input', renderMenuGrid);
+$('menuGrid').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; cart[b.dataset.id] = (cart[b.dataset.id] || 0) + 1; renderCart(); });
+
+function cartItems() { return Object.entries(cart).map(([id, qty]) => { const m = D.menu.find(x => x.id === id); return m ? { id, name: m.name, price: m.price, qty, note: notes[id] || '' } : null; }).filter(Boolean); }
+function nextQ() { const k = dk(); return 1 + Math.max(0, ...D.tx.filter(t => dk(new Date(t.at)) === k).map(t => t.q || 0)); }
+const NOTE_TOK = ['Less sugar', 'Tanpa gula', 'Tanpa es', 'Es sedikit', 'Extra shot'];
+function noteBox(i) {
+  const cur = (i.note || '').split(', ');
+  return `<div style="background:var(--soft);border-radius:10px;padding:8px;margin-top:6px"><div class="chips">${NOTE_TOK.map(t => `<button class="chip${cur.includes(t) ? ' on' : ''}" data-nt="${esc(t)}" data-id="${esc(i.id)}">${esc(t)}</button>`).join('')}</div><input type="text" data-ni="${esc(i.id)}" maxlength="50" value="${esc(i.note)}" placeholder="Catatan lain" style="margin-top:6px"><button class="btn s" data-nd="1" style="margin-top:6px;padding:7px 10px">Selesai</button></div>`;
+}
+function cartSub() { return cartItems().reduce((a, i) => a + i.price * i.qty, 0); }
+function discAmt(sub) {
+  if (!disc || !sub) return 0;
+  const v = Number(disc.value) || 0;
+  const a = disc.type === 'pct' ? Math.round(sub * Math.min(100, Math.max(0, v)) / 100) : Math.max(0, Math.round(v));
+  return Math.min(a, sub);
+}
+function discName() { return disc ? (disc.label || 'Diskon') + (disc.type === 'pct' ? ' ' + disc.value + '%' : '') : ''; }
+const DN = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+function promoToday(p) {
+  const now = new Date(), t = dk(now);
+  if (p.days.length && !p.days.includes(now.getDay())) return false;
+  if (p.from && t < p.from) return false;
+  if (p.to && t > p.to) return false;
+  return true;
+}
+function curPromo() { const p = D.promos.find(x => x.id === D.activePromo); return p && promoToday(p) ? p : null; }
+function promoAmt(p, items, sub) {
+  if (p.kind === 'order') return p.type === 'pct' ? Math.round(sub * Math.min(100, p.value) / 100) : Math.round(p.value);
+  const el = items.filter(i => p.items.length ? p.items.includes(i.id) : p.kind === 'bxgy');
+  if (p.kind === 'item') return el.reduce((a, i) => a + (p.type === 'pct' ? Math.round(i.price * Math.min(100, p.value) / 100) : Math.min(Math.round(p.value), i.price)) * i.qty, 0);
+  const u = []; el.forEach(i => { for (let k = 0; k < i.qty; k++) u.push(i.price); });
+  u.sort((a, b) => b - a);
+  const g = p.x + p.y, n = Math.floor(u.length / g); let a = 0;
+  for (let gi = 0; gi < n; gi++) for (let j = p.x; j < g; j++) a += u[gi * g + j];
+  return a;
+}
+function calc() {
+  const items = cartItems(), sub = items.reduce((a, i) => a + i.price * i.qty, 0);
+  const p = promoOff ? null : curPromo(), pa = p ? Math.min(sub, promoAmt(p, items, sub)) : 0;
+  const ca = discAmt(sub - pa);
+  return { items, sub, p, pa, ca, total: sub - pa - ca };
+}
+function cartTotal() { return calc().total; }
+function renderCart() {
+  const its = cartItems(); $('qNext').textContent = '#' + nextQ();
+  { const fo = fixTx && D.tx.find(x => x.id === fixTx); $('fixBar').classList.toggle('hide', !fo); if (fo) $('fixTxt').textContent = 'Mengoreksi transaksi #' + fo.no + '. Transaksi lama dibatalkan setelah pembayaran baru disimpan.'; }
+  $('cart').innerHTML = its.length ? its.map(i => `<div class="line"><div><b>${esc(i.name)}</b><div class="mute">${rp(i.price)}</div>${i.note ? `<div style="font-size:13px;color:var(--brand)">&bull; ${esc(i.note)}</div>` : ''}<button class="chip" data-n="${esc(i.id)}" style="margin-top:4px">${i.note ? 'Ubah catatan' : '+ Catatan'}</button>${noteOpen === i.id ? noteBox(i) : ''}</div>
+    <div class="qty"><button data-d="-1" data-id="${esc(i.id)}">−</button><b>${i.qty}</b><button data-d="1" data-id="${esc(i.id)}">+</button></div></div>`).join('') : '<div class="mute" style="padding:10px 0">Belum ada pesanan. Ketuk menu untuk menambah.</div>';
+  if (!its.length) { disc = null; discOpen = false; promoOff = false; }
+  const cm = D.members.find(m => m.id === curMember), LT = D.loy.target;
+  $('memName').textContent = cm ? cm.name : 'Tidak ada';
+  $('memPhone').textContent = cm ? cm.phone : '';
+  $('memInfo').textContent = cm ? cm.stamps.length + '/' + LT + (cm.stamps.length >= LT ? ' · kartu penuh' : '') : '';
+  $('btnMem').textContent = cm ? 'Ganti' : 'Pilih';
+  $('btnMemOff').classList.toggle('hide', !cm);
+  $('btnRedeemK').classList.toggle('hide', !(cm && cm.stamps.length >= LT));
+  $('btnRedeemK').textContent = cm && redeemArm === cm.id ? 'Yakin tukar?' : 'Tukar hadiah';
+  $('memPanel').classList.toggle('hide', !memOpen);
+  const cc = calc(), av = curPromo();
+  $('promoRow').classList.toggle('hide', !av || !its.length);
+  if (av) { $('promoName').textContent = av.name; $('promoAmt').textContent = promoOff ? 'Dilepas' : (cc.pa ? '- ' + rp(cc.pa) : 'Belum memenuhi syarat'); $('btnPromo').textContent = promoOff ? 'Pasang' : 'Lepas'; }
+  $('cSub').textContent = rp(cc.sub); $('cDisc').textContent = cc.ca ? '- ' + rp(cc.ca) : 'Rp 0';
+  $('btnDisc').textContent = disc ? discName() : 'Diskon manual';
+  $('discPanel').classList.toggle('hide', !discOpen || !its.length);
+  $('discChips').innerHTML = D.discounts.map(d => `<button class="chip" data-dp="${esc(d.id)}">${esc(d.name)}</button>`).join('');
+  const t = cartTotal(); $('cTotal').textContent = rp(t);
+  const isCash = method === 'Tunai';
+  $('cashBox').classList.toggle('hide', !isCash); $('nonCashNote').classList.toggle('hide', isCash);
+  const cash = Number($('cash').value) || 0;
+  $('cChange').textContent = rp(Math.max(0, cash - t));
+  const qs = [['Uang pas', t]].concat([20000, 50000, 100000].filter(v => v >= t).slice(0, 3).map(v => [num(v), v]));
+  $('quick').innerHTML = t ? qs.map(([l, v]) => `<button data-q="${v}">${esc(l)}</button>`).join('') : '';
+  $('btnPay').disabled = !its.length || (isCash && cash < t);
+}
+$('cart').addEventListener('click', e => {
+  const n = e.target.closest('[data-n]');
+  if (n) { noteOpen = noteOpen === n.dataset.n ? null : n.dataset.n; renderCart(); return; }
+  const nt = e.target.closest('[data-nt]');
+  if (nt) {
+    const id = nt.dataset.id, list = (notes[id] || '').split(', ').filter(Boolean), k = list.indexOf(nt.dataset.nt);
+    if (k >= 0) list.splice(k, 1); else list.push(nt.dataset.nt);
+    const v = list.join(', ').slice(0, 50); if (v) notes[id] = v; else delete notes[id]; renderCart(); return;
+  }
+  if (e.target.closest('[data-nd]')) { noteOpen = null; renderCart(); return; }
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  const id = b.dataset.id, q = (cart[id] || 0) + Number(b.dataset.d);
+  if (q <= 0) { delete cart[id]; delete notes[id]; if (noteOpen === id) noteOpen = null; } else cart[id] = q; renderCart();
+});
+$('cart').addEventListener('input', e => { const t = e.target.closest('[data-ni]'); if (!t) return; const v = t.value.slice(0, 50); if (v.trim()) notes[t.dataset.ni] = v; else delete notes[t.dataset.ni]; });
+$('custName').addEventListener('input', e => { custName = e.target.value.slice(0, 30); });
+$('quick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { $('cash').value = b.dataset.q; renderCart(); } });
+$('cash').addEventListener('input', renderCart);
+$('pm').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return; method = b.dataset.m;
+  document.querySelectorAll('#pm button').forEach(x => x.classList.toggle('on', x === b)); renderCart();
+});
+$('btnPromo').addEventListener('click', () => { promoOff = !promoOff; renderCart(); });
+$('btnClear').addEventListener('click', () => { fixTx = null; cart = {}; notes = {}; noteOpen = null; custName = ''; $('custName').value = ''; disc = null; discOpen = false; promoOff = false; curMember = null; memOpen = false; redeemArm = null; $('cash').value = ''; renderCart(); });
+$('btnDisc').addEventListener('click', () => { if (!cartItems().length) return toast('Tambahkan pesanan dulu'); discOpen = !discOpen; renderCart(); });
+$('discChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-dp]'); if (!b) return;
+  const d = D.discounts.find(x => x.id === b.dataset.dp); if (!d) return;
+  disc = { type: d.type, value: d.value, label: d.name }; discOpen = false; renderCart();
+});
+$('dApply').addEventListener('click', () => {
+  const type = $('dType').value, v = Number($('dVal').value);
+  if (!(v > 0)) return toast('Isi nilai diskon');
+  if (type === 'pct' && v > 100) return toast('Persen maksimal 100');
+  disc = { type, value: v, label: '' }; discOpen = false; $('dVal').value = ''; renderCart();
+});
+$('dRemove').addEventListener('click', () => { disc = null; discOpen = false; renderCart(); });
+$('btnPay').addEventListener('click', () => {
+  const its = cartItems(); if (!its.length) return;
+  const c = calc(), sub = c.sub, da = c.pa + c.ca, total = c.total, cash = Number($('cash').value) || 0, isCash = method === 'Tunai';
+  if (isCash && cash < total) return toast('Uang diterima kurang');
+  const orig = fixTx ? D.tx.find(x => x.id === fixTx && !x.void && dk(new Date(x.at)) === dk()) : null;
+  D.seq += 1;
+  const tx = { id: uid(), no: D.seq, at: new Date().toISOString(), items: its.map(i => ({ ...i, cost: hppOf(i.id) })), sub, disc: da, discLabel: c.ca ? discName() : '', promoLabel: c.pa ? c.p.name : '', promoAmt: c.pa, customLabel: c.ca ? discName() : '', customAmt: c.ca, total, method, paid: isCash ? cash : total, change: isCash ? cash - total : 0, void: false, memberId: '', memberName: '', stamped: false, stampNote: '', q: nextQ(), cust: custName.trim().slice(0, 30) };
+  if (orig) {
+    tx.q = orig.q || tx.q; tx.fixes = orig.no; orig.void = true; orig.fixedBy = tx.no;
+    if (orig.stamped && orig.memberId) { const om = D.members.find(x => x.id === orig.memberId); if (om) om.stamps = om.stamps.filter(x => x.tx !== orig.id); }
+  }
+  const mem = D.members.find(m => m.id === curMember);
+  if (mem) {
+    tx.memberId = mem.id; tx.memberName = mem.name;
+    const LT = D.loy.target, last = mem.stamps[mem.stamps.length - 1];
+    if (mem.stamps.length >= LT) tx.stampNote = 'Kartu penuh, tukar hadiah dulu';
+    else if (D.loy.oncePerDay && last && dk(new Date(last.at)) === dk()) tx.stampNote = 'Stempel hari ini sudah ada';
+    else { mem.stamps.push({ at: tx.at, tx: tx.id }); tx.stamped = true; tx.stampNote = 'Stempel ' + mem.stamps.length + '/' + LT; }
+  }
+  D.tx.push(tx); save();
+  fixTx = null; cart = {}; notes = {}; noteOpen = null; custName = ''; $('custName').value = ''; disc = null; discOpen = false; promoOff = false; curMember = null; memOpen = false; redeemArm = null; $('cash').value = ''; renderCart(); showReceipt(tx, orig ? 'Koreksi tersimpan (#' + orig.no + ' dibatalkan)' : 'Transaksi tersimpan');
+});
+
+/* ---------- struk ---------- */
+const W = 32;
+const lr = (l, r) => { l = String(l); r = String(r); const sp = W - l.length - r.length; return sp >= 1 ? l + ' '.repeat(sp) + r : l.slice(0, Math.max(1, W - r.length - 1)) + ' ' + r; };
+const ctr = s => { s = String(s).slice(0, W); return ' '.repeat(Math.floor((W - s.length) / 2)) + s; };
+function wrapTxt(t) {
+  const out = [];
+  String(t || '').split('\n').forEach(line => {
+    let cur = '';
+    line.trim().split(/\s+/).filter(Boolean).forEach(w => {
+      while (w.length > W) { if (cur) { out.push(cur); cur = ''; } out.push(w.slice(0, W)); w = w.slice(W); }
+      if (!cur) cur = w; else if ((cur + ' ' + w).length <= W) cur += ' ' + w; else { out.push(cur); cur = w; }
+    });
+    if (cur) out.push(cur);
+  });
+  return out.slice(0, 4);
+}
+function noteLines(n) {
+  const out = []; let t = String(n || '').trim();
+  while (t.length > W - 4) { let k = t.lastIndexOf(' ', W - 4); if (k < 8) k = W - 4; out.push(t.slice(0, k).trim()); t = t.slice(k).trim(); }
+  if (t) out.push(t);
+  return out.map((x, j) => '  ' + (j ? '  ' : '* ') + x);
+}
+function baristaText(tx, forBle) {
+  const L = [ctr('== BARISTA =='), ctr(fmtT(tx.at)), ctr('No. ' + tx.no)];
+  if (tx.q && !forBle) L.push(ctr('ANTREAN #' + tx.q));
+  if (tx.cust) L.push(ctr(('Nama: ' + tx.cust).slice(0, W)));
+  L.push('-'.repeat(W));
+  tx.items.forEach(i => { L.push((i.qty + ' x ' + i.name).slice(0, W)); if (i.note) noteLines(i.note).forEach(x => L.push(x)); });
+  L.push('-'.repeat(W));
+  return L.join('\n');
+}
+function receiptText(tx, forBle) {
+  const L = [ctr(D.shop), ...wrapTxt(D.address).map(ctr), ctr(fmtT(tx.at)), ctr('No. ' + tx.no + (tx.void ? ' (BATAL)' : ''))];
+  if (tx.q && !forBle) L.push(ctr('ANTREAN #' + tx.q));
+  if (tx.cust) L.push(ctr(('Nama: ' + tx.cust).slice(0, W)));
+  if (tx.memberName) L.push(ctr(('Anggota: ' + tx.memberName).slice(0, W)));
+  L.push('-'.repeat(W));
+  tx.items.forEach(i => { L.push(i.name.slice(0, W)); L.push(lr('  ' + i.qty + ' x ' + num(i.price), num(i.qty * i.price))); if (i.note) noteLines(i.note).forEach(x => L.push(x)); });
+  L.push('-'.repeat(W));
+  if (tx.disc > 0) {
+    L.push(lr('Subtotal', rp(tx.sub)));
+    if (tx.promoAmt > 0) L.push(lr((tx.promoLabel || 'Promo').slice(0, 18), '-' + rp(tx.promoAmt)));
+    if (tx.customAmt > 0) L.push(lr((tx.customLabel || 'Diskon').slice(0, 18), '-' + rp(tx.customAmt)));
+  }
+  L.push(lr('TOTAL', rp(tx.total)), lr('Bayar (' + tx.method + ')', rp(tx.paid)));
+  if (tx.method === 'Tunai') L.push(lr('Kembali', rp(tx.change)));
+  if (tx.memberName && tx.stampNote) L.push(tx.stampNote.slice(0, W));
+  L.push('-'.repeat(W)); if (D.footer) L.push(ctr(D.footer));
+  return L.join('\n');
+}
+function showReceipt(tx, title) {
+  baristaMode = false; $('rBar').textContent = 'Struk barista'; viewTx = tx; $('rTitle').textContent = title || 'Struk'; $('rcpt').textContent = receiptText(tx);
+  const im = $('rLogo'); if (D.logo) { im.src = D.logo; im.classList.remove('hide'); } else im.classList.add('hide');
+  $('rModal').classList.add('on');
+}
+$('rBar').addEventListener('click', () => {
+  if (!viewTx) return; baristaMode = !baristaMode;
+  $('rBar').textContent = baristaMode ? 'Struk pelanggan' : 'Struk barista';
+  $('rcpt').textContent = baristaMode ? baristaText(viewTx) : receiptText(viewTx);
+  const im = $('rLogo'); if (baristaMode || !D.logo) im.classList.add('hide'); else im.classList.remove('hide');
+});
+$('rClose').addEventListener('click', () => $('rModal').classList.remove('on'));
+$('rCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('rcpt').textContent); toast('Struk disalin'); } catch (e) { toast('Gagal menyalin'); } });
+$('rPrint').addEventListener('click', () => { try { window.print(); } catch (e) { toast('Cetak tidak tersedia'); } });
+
+/* ===== Cetak langsung via Bluetooth BLE (ESC/POS), tanpa RawBT ===== */
+const BLE_TARGETS = [
+  ['000018f0-0000-1000-8000-00805f9b34fb', '00002af1-0000-1000-8000-00805f9b34fb'],
+  ['0000ff00-0000-1000-8000-00805f9b34fb', '0000ff02-0000-1000-8000-00805f9b34fb'],
+  ['49535343-fe7d-4ae5-8fa9-9fafd205e455', '49535343-8841-43f4-a8d4-ecbe34729bb3'],
+  ['e7810a71-73ae-499d-8c15-faa9aef0c3f2', 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f']
+];
+let bleDev = null, bleChar = null;
+async function bleConnect() {
+  if (!navigator.bluetooth) throw new Error('Web Bluetooth tidak tersedia. Pakai Chrome Android.');
+  if (bleChar && bleDev && bleDev.gatt.connected) return bleChar;
+  if (!bleDev) bleDev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_TARGETS.map(t => t[0]) });
+  const srv = await bleDev.gatt.connect();
+  for (const [sv, ch] of BLE_TARGETS) {
+    try { const c = await (await srv.getPrimaryService(sv)).getCharacteristic(ch); bleChar = c; return c; } catch (e) { /* coba berikutnya */ }
+  }
+  throw new Error('Karakteristik tulis printer tidak ditemukan');
+}
+function escText(t) {
+  const m = { '–': '-', '—': '-', '‘': "'", '’': "'", '“': '"', '”': '"', '·': '.', '•': '*', '…': '...' };
+  const out = [];
+  for (const ch of t.replace(/[–—‘’“”·•…]/g, c => m[c])) {
+    const code = ch.charCodeAt(0);
+    out.push(code === 10 ? 10 : (code >= 32 && code < 127 ? code : 63));
+  }
+  return out;
+}
+function logoRaster(src) {
+  return new Promise(res => {
+    if (!src) return res([]);
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const maxW = 288, sc = Math.min(1, maxW / im.width, 200 / im.height);
+        const w = Math.max(8, Math.floor(im.width * sc / 8) * 8), h = Math.max(1, Math.round(im.height * sc));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
+        const px = cx.getImageData(0, 0, w, h).data, bpr = w / 8, data = [];
+        for (let y = 0; y < h; y++) for (let xb = 0; xb < bpr; xb++) {
+          let b = 0;
+          for (let k = 0; k < 8; k++) { const i = ((y * w) + xb * 8 + k) * 4; const lum = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]; if (lum < 150) b |= (0x80 >> k); }
+          data.push(b);
+        }
+        res([0x1b, 0x61, 1, 0x1d, 0x76, 0x30, 0, bpr & 255, bpr >> 8, h & 255, h >> 8, ...data, 0x1b, 0x61, 0, 10]);
+      } catch (e) { res([]); }
+    };
+    im.onerror = () => res([]);
+    im.src = src;
+  });
+}
+async function blePrint() {
+  const tx = viewTx; if (!tx) return toast('Tidak ada struk');
+  try {
+    const c = await bleConnect();
+    const logo = (baristaMode || $('rLogo').classList.contains('hide')) ? [] : await logoRaster($('rLogo').src);
+    const big = tx.q ? [0x1b, 0x61, 1, 0x1d, 0x21, 0x11, ...escText('ANTREAN #' + tx.q + '\n'), 0x1d, 0x21, 0x00, 0x1b, 0x61, 0] : [];
+    const body = baristaMode ? baristaText(tx, true) : receiptText(tx, true);
+    const bytes = new Uint8Array([0x1b, 0x40, ...logo, ...big, ...escText(body + '\n'), 0x1b, 0x64, 4]);
+    for (let i = 0; i < bytes.length; i += 100) {
+      const part = bytes.slice(i, i + 100);
+      if (c.writeValueWithoutResponse) await c.writeValueWithoutResponse(part); else await c.writeValue(part);
+      await new Promise(r => setTimeout(r, 25));
+    }
+    toast('Struk terkirim ke printer');
+  } catch (e) { bleChar = null; toast('Gagal cetak: ' + (e && e.message ? e.message : e)); }
+}
+$('rBle').addEventListener('click', blePrint);
+
+/* ---------- riwayat ---------- */
+function renderHistory() {
+  const day = $('hDate').value || dk();
+  const list = D.tx.filter(t => dk(new Date(t.at)) === day).sort((a, b) => b.no - a.no);
+  $('hList').innerHTML = list.length ? list.map(t => `<div class="line" data-id="${esc(t.id)}" style="cursor:pointer"><div><b>#${t.no} · ${rp(t.total)}</b> ${t.void ? '<span class="badge v">' + (t.fixedBy ? 'Dikoreksi → #' + t.fixedBy : 'Batal') + '</span>' : ''}${t.fixes ? ' <span class="badge">Koreksi #' + t.fixes + '</span>' : ''}
+    <div class="mute">${new Date(t.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} · ${esc(t.method)} · ${t.items.reduce((a, i) => a + i.qty, 0)} item</div></div>
+    <div style="display:flex;gap:6px">${!t.void && dk(new Date(t.at)) === dk() ? `<button class="btn s" data-k="${esc(t.id)}" style="padding:8px 12px">Koreksi</button>` : ''}<button class="btn s" data-v="${esc(t.id)}" style="padding:8px 12px">${t.void ? 'Lihat' : 'Batalkan'}</button></div></div>`).join('') : '<div class="mute">Tidak ada transaksi pada tanggal ini.</div>';
+}
+$('hDate').addEventListener('change', renderHistory);
+let voidArm = null;
+function startFix(t) {
+  if (t.void || dk(new Date(t.at)) !== dk()) return toast('Koreksi hanya untuk transaksi hari ini yang belum batal');
+  if (Object.keys(cart).length) return toast('Kosongkan keranjang dulu');
+  let miss = 0; cart = {}; notes = {};
+  t.items.forEach(i => { if (D.menu.some(m => m.id === i.id)) { cart[i.id] = i.qty; if (i.note) notes[i.id] = i.note; } else miss++; });
+  if (!Object.keys(cart).length) return toast('Menu transaksi ini sudah dihapus, tidak bisa dikoreksi');
+  fixTx = t.id; custName = t.cust || ''; $('custName').value = custName; noteOpen = null; promoOff = false; discOpen = false; redeemArm = null;
+  curMember = t.memberId && D.members.some(m => m.id === t.memberId) ? t.memberId : null;
+  disc = t.customAmt > 0 ? { type: 'nom', value: t.customAmt, label: t.customLabel || '' } : null;
+  method = t.method; $('cash').value = ''; document.querySelectorAll('#pm button').forEach(x => x.classList.toggle('on', x.dataset.m === method));
+  const nb = document.querySelector && document.querySelector('#nav [data-t="kasir"]'); if (nb) nb.click();
+  renderCart(); toast(miss ? 'Koreksi dimulai, ' + miss + ' menu yang sudah dihapus dilewati' : 'Ubah pesanan lalu bayar ulang');
+}
+$('fixCancel').addEventListener('click', () => { fixTx = null; cart = {}; notes = {}; noteOpen = null; custName = ''; $('custName').value = ''; disc = null; curMember = null; $('cash').value = ''; renderCart(); });
+$('hList').addEventListener('click', e => {
+  const kb = e.target.closest('[data-k]');
+  if (kb) { const kt = D.tx.find(x => x.id === kb.dataset.k); if (kt) startFix(kt); return; }
+  const v = e.target.closest('[data-v]'), row = e.target.closest('[data-id]');
+  const t = D.tx.find(x => x.id === (v ? v.dataset.v : row && row.dataset.id)); if (!t) return;
+  if (v && !t.void) {
+    if (voidArm !== t.id) { voidArm = t.id; v.textContent = 'Yakin batal?'; v.classList.replace('s', 'd'); return; }
+    t.void = true; voidArm = null;
+    if (t.stamped && t.memberId) { const m = D.members.find(x => x.id === t.memberId); if (m) m.stamps = m.stamps.filter(s => s.tx !== t.id); }
+    save(); toast(t.stamped ? 'Transaksi dibatalkan, stempel ikut dibatalkan' : 'Transaksi dibatalkan'); renderHistory(); return;
+  }
+  showReceipt(t, 'Transaksi #' + t.no);
+});
+
+/* ---------- rekap ---------- */
+function rekapRange() {
+  const m = $('rMode').value, t = dk(), day = $('rDate').value || t;
+  const back = n => { const d = new Date(); d.setDate(d.getDate() - n); return dk(d); };
+  if (m === 'd') return { from: day, to: day, ok: true };
+  if (m === 'm') { const ym = day.slice(0, 7), pr = ym.split('-').map(Number); return { from: ym + '-01', to: ym + '-' + z(new Date(pr[0], pr[1], 0).getDate()), ok: true }; }
+  if (m === 'd7') return { from: back(6), to: t, ok: true };
+  if (m === 'd30') return { from: back(29), to: t, ok: true };
+  const from = $('rFrom').value, to = $('rTo').value; return { from, to, ok: !!(from && to && from <= to) };
+}
+function renderRekap() {
+  const rg = rekapRange(), mode = $('rMode').value;
+  $('rDateWrap').classList.toggle('hide', !(mode === 'd' || mode === 'm')); $('rCustom').classList.toggle('hide', mode !== 'cu');
+  $('rDateLbl').textContent = mode === 'm' ? 'Tanggal (bulannya yang dipakai)' : 'Tanggal';
+  $('rInfo').textContent = rg.ok ? 'Periode: ' + rg.from + (rg.to !== rg.from ? ' s/d ' + rg.to : '') : 'Isi tanggal dari dan sampai dengan benar.';
+  const all = rg.ok ? D.tx.filter(t => { const k = dk(new Date(t.at)); return k >= rg.from && k <= rg.to; }) : [], ok = all.filter(t => !t.void);
+  const days = rg.ok ? Math.round((new Date(rg.to + 'T00:00:00') - new Date(rg.from + 'T00:00:00')) / 864e5) + 1 : 1;
+  const byDay = {}; ok.forEach(t => { const k = dk(new Date(t.at)); (byDay[k] = byDay[k] || { n: 0, sum: 0 }); byDay[k].n++; byDay[k].sum += t.total; });
+  const dKeys = Object.keys(byDay).sort().reverse();
+  $('rDaysBox').classList.toggle('hide', days <= 1);
+  $('rDays').innerHTML = dKeys.length ? dKeys.slice(0, 62).map(k => `<div class="line"><span>${k}</span><span><b>${byDay[k].n}</b> transaksi · ${rp(byDay[k].sum)}</span></div>`).join('') + (dKeys.length > 62 ? '<div class="mute">Menampilkan 62 hari terbaru.</div>' : '') : '<div class="mute">Belum ada data.</div>';
+  const omzet = ok.reduce((a, t) => a + t.total, 0), items = ok.reduce((a, t) => a + t.items.reduce((b, i) => b + i.qty, 0), 0);
+  const full = ok.filter(t => t.items.every(i => i.cost != null)), hppSum = full.reduce((a, t) => a + t.items.reduce((b, i) => b + i.cost * i.qty, 0), 0), hppRev = full.reduce((a, t) => a + t.total, 0);
+  const hppTiles = (full.length ? [['HPP', rp(hppSum)], ['Laba kotor (perkiraan)', rp(hppRev - hppSum)]] : []).concat(Object.keys(D.recipes).length && ok.length > full.length ? [['Transaksi tanpa resep lengkap', ok.length - full.length]] : []);
+  $('rStats').innerHTML = [['Omzet (setelah diskon)', rp(omzet)], ['Diskon diberikan', rp(ok.reduce((a, t) => a + (t.disc || 0), 0))], ['Transaksi', ok.length], ...(days > 1 ? [['Rata-rata transaksi/hari', (ok.length / days).toFixed(1).replace('.', ',')]] : []), ['Rata-rata/transaksi', rp(ok.length ? omzet / ok.length : 0)], ['Item terjual', items], ['Dibatalkan', all.length - ok.length], ...hppTiles].map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const by = {}; ok.forEach(t => { by[t.method] = (by[t.method] || 0) + t.total; });
+  $('rPay').innerHTML = Object.keys(by).length ? Object.entries(by).map(([m, v]) => `<div class="line"><span>${esc(m)}</span><b>${rp(v)}</b></div>`).join('') : '<div class="mute">Belum ada data.</div>';
+  const dd = {}; ok.forEach(t => {
+    if (t.promoAmt > 0) dd[t.promoLabel || 'Promo'] = (dd[t.promoLabel || 'Promo'] || 0) + t.promoAmt;
+    if (t.customAmt > 0) { const k = (t.customLabel || 'Diskon manual'); dd[k] = (dd[k] || 0) + t.customAmt; }
+  });
+  $('rDisc').innerHTML = Object.keys(dd).length ? Object.entries(dd).map(([n, v]) => `<div class="line"><span>${esc(n)}</span><b>${rp(v)}</b></div>`).join('') : '<div class="mute">Belum ada diskon.</div>';
+  const q = {}; ok.forEach(t => t.items.forEach(i => { q[i.name] = q[i.name] || { qty: 0, sum: 0 }; q[i.name].qty += i.qty; q[i.name].sum += i.qty * i.price; }));
+  const top = Object.entries(q).sort((a, b) => b[1].qty - a[1].qty).slice(0, 10);
+  $('rTop').innerHTML = top.length ? top.map(([n, o], i) => `<div class="line"><span>${i + 1}. ${esc(n)}</span><span><b>${o.qty}</b> · ${rp(o.sum)}</span></div>`).join('') : '<div class="mute">Belum ada data.</div>';
+}
+['rMode', 'rDate', 'rFrom', 'rTo'].forEach(i => $(i).addEventListener('change', renderRekap));
+
+/* ---------- menu ---------- */
+function resetMenuForm() { editId = null; $('mName').value = ''; $('mPrice').value = ''; $('mCat').value = ''; $('mfTitle').textContent = 'Tambah menu'; }
+function renderMenuAdmin() {
+  $('catList').innerHTML = [...new Set(D.menu.map(m => m.cat))].map(c => `<option value="${esc(c)}">`).join('');
+  $('mList').innerHTML = D.menu.length ? D.menu.map(m => `<div class="line"><div><b>${esc(m.name)}</b><div class="mute">${rp(m.price)} · ${esc(m.cat)}</div></div>
+    <div class="row" style="flex:none"><button class="btn s" data-e="${esc(m.id)}" style="padding:8px 12px">Ubah</button><button class="btn d" data-x="${esc(m.id)}" style="padding:8px 12px">${delId === m.id ? 'Hapus?' : '✕'}</button></div></div>`).join('') : '<div class="mute">Belum ada menu.</div>';
+}
+$('mSave').addEventListener('click', () => {
+  const name = $('mName').value.trim(), price = Number($('mPrice').value), c = $('mCat').value.trim() || 'Lainnya';
+  if (!name) return toast('Nama menu wajib diisi');
+  if (!(price >= 0) || $('mPrice').value === '') return toast('Harga tidak valid');
+  if (editId) { const m = D.menu.find(x => x.id === editId); if (m) { m.name = name; m.price = price; m.cat = c; } }
+  else D.menu.push({ id: uid(), name, price, cat: c });
+  save(); resetMenuForm(); toast('Menu disimpan'); render();
+});
+$('mCancel').addEventListener('click', () => { resetMenuForm(); });
+$('mList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-e]'), x = e.target.closest('[data-x]');
+  if (ed) { const m = D.menu.find(i => i.id === ed.dataset.e); if (!m) return; editId = m.id; $('mName').value = m.name; $('mPrice').value = m.price; $('mCat').value = m.cat; $('mfTitle').textContent = 'Ubah menu'; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (x) { if (delId === x.dataset.x) { D.menu = D.menu.filter(i => i.id !== delId); delete cart[delId]; delete D.recipes[delId]; delId = null; save(); toast('Menu dihapus'); } else delId = x.dataset.x; render(); }
+});
+
+$('pdSave').addEventListener('click', () => {
+  const name = $('pdName').value.trim(), type = $('pdType').value, v = Number($('pdVal').value);
+  if (!name) return toast('Nama diskon wajib diisi');
+  if (!(v > 0) || (type === 'pct' && v > 100)) return toast('Nilai diskon tidak valid');
+  D.discounts.push({ id: uid(), name, type, value: v }); save();
+  $('pdName').value = ''; $('pdVal').value = ''; toast('Diskon ditambahkan'); render();
+});
+$('pdList').addEventListener('click', e => {
+  const b = e.target.closest('[data-pd]'); if (!b) return;
+  if (pdDel === b.dataset.pd) { D.discounts = D.discounts.filter(x => x.id !== pdDel); pdDel = null; save(); toast('Diskon dihapus'); }
+  else pdDel = b.dataset.pd;
+  render();
+});
+
+/* ---------- data ---------- */
+$('dSaveSet').addEventListener('click', () => { D.shop = $('dShop').value.trim() || 'Kedai'; D.footer = $('dFoot').value.trim(); D.address = $('dAddr').value.trim().slice(0, 120); save(); toast('Disimpan'); render(); });
+function doBackup() {
+  D.lastBackup = new Date().toISOString(); save();
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 1)], { type: 'application/json' }));
+    a.download = 'cadangan-pos-' + dk() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    D.lastBackup = new Date().toISOString(); save(); renderWarn(); return true;
+  } catch (e) { return false; }
+}
+$('bBackup').addEventListener('click', () => {
+  if (doBackup()) toast('Cadangan diunduh');
+  else { $('bText').classList.remove('hide'); $('bText').value = JSON.stringify(D, null, 1); $('bText').select(); toast('Salin teks di bawah dan simpan sebagai file'); }
+});
+$('bRestore').addEventListener('click', () => $('bFile').click());
+$('bFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    if (obj && obj.partial && Array.isArray(obj.tx)) {
+      const inc = sanitize({ tx: obj.tx }).tx.filter(t => !D.tx.some(x => x.id === t.id));
+      if (!inc.length) { toast('Semua transaksi di file ini sudah ada'); e.target.value = ''; return; }
+      if (!confirm('Gabungkan ' + inc.length + ' transaksi yang belum ada? Data lain tidak diubah.')) { e.target.value = ''; return; }
+      D.tx.push(...inc); D.tx.sort((a, b) => a.at < b.at ? -1 : 1); D.seq = Math.max(D.seq, ...D.tx.map(t => t.no));
+      save(); render(); toast(inc.length + ' transaksi digabungkan'); e.target.value = ''; return;
+    }
+    if (!obj || !Array.isArray(obj.menu) || !Array.isArray(obj.tx)) throw 0;
+    if (!confirm('Data saat ini akan diganti dengan isi file cadangan. Lanjutkan?')) return;
+    D = sanitize(obj); save(); cart = {}; render(); toast('Data dipulihkan');
+  } catch (err) { toast('File cadangan tidak valid'); }
+  e.target.value = '';
+});
+const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+$('bCsv').addEventListener('click', async () => {
+  const rows = [['no', 'waktu', 'metode', 'subtotal', 'diskon', 'total', 'status', 'item']].concat(D.tx.map(t => [t.no, t.at, t.method, t.sub, t.disc, t.total, t.void ? 'batal' : 'ok', t.items.map(i => i.qty + 'x ' + i.name).join('; ')]));
+  const csv = rows.map(r => r.map(cell).join(',')).join('\n');
+  try { await navigator.clipboard.writeText(csv); toast('CSV disalin'); } catch (e) { $('bText').classList.remove('hide'); $('bText').value = csv; $('bText').select(); toast('Salin manual dari kotak'); }
+});
+$('bReset').addEventListener('click', () => {
+  if (!resetArm) { resetArm = true; $('bReset').textContent = 'Tekan lagi untuk menghapus SEMUA'; return; }
+  D = DEFAULT(); cart = {}; save(); resetArm = false; $('bReset').textContent = 'Hapus semua data'; toast('Semua data dihapus'); render();
+});
+
+
+/* ---------- tab diskon ---------- */
+const typeTxt = (t, v) => t === 'pct' ? v + '%' : rp(v);
+function promoDesc(p) {
+  const names = p.items.map(id => (D.menu.find(m => m.id === id) || {}).name).filter(Boolean).join(', ');
+  let d = p.kind === 'order' ? 'Potongan ' + typeTxt(p.type, p.value) + ' seluruh pesanan'
+    : p.kind === 'item' ? 'Diskon ' + typeTxt(p.type, p.value) + ' untuk: ' + (names || '(menu belum dipilih)')
+    : 'Beli ' + p.x + ' gratis ' + p.y + (names ? ' untuk: ' + names : ' (semua menu)');
+  d += ' · ' + (p.days.length ? p.days.map(n => DN[n]).join(', ') : 'Setiap hari');
+  if (p.from || p.to) d += ' · ' + (p.from || '...') + ' s/d ' + (p.to || '...');
+  return d;
+}
+function checkedMenu() { return [...document.querySelectorAll('#pMenu input:checked')].map(x => x.value); }
+function buildMenuChecks(sel) {
+  $('pMenu').innerHTML = D.menu.length ? D.menu.map(m => `<label class="line" style="cursor:pointer;margin:0;color:inherit;font-size:15px"><span>${esc(m.name)} · ${rp(m.price)}</span><input type="checkbox" value="${esc(m.id)}" ${sel.includes(m.id) ? 'checked' : ''} style="width:auto"></label>`).join('') : '<div class="mute">Belum ada menu.</div>';
+}
+function kindUI() {
+  const k = $('pKind').value;
+  $('pValRow').classList.toggle('hide', k === 'bxgy'); $('pBxRow').classList.toggle('hide', k !== 'bxgy');
+  $('pMenuBox').classList.toggle('hide', k === 'order');
+  $('pMenuLbl').textContent = k === 'item' ? 'Menu yang didiskon (wajib pilih)' : 'Menu yang ikut promo (kosongkan = semua menu)';
+}
+function resetPromoForm() {
+  editPromoId = null; $('pfTitle').textContent = 'Buat promo';
+  ['pName', 'pVal', 'pFrom', 'pTo'].forEach(i => $(i).value = ''); $('pX').value = 1; $('pY').value = 1; $('pKind').value = 'order'; $('pType').value = 'pct';
+  document.querySelectorAll('#pDays input').forEach(x => x.checked = false); buildMenuChecks([]); kindUI();
+}
+function renderDiskon() {
+  const a = D.promos.find(x => x.id === D.activePromo);
+  $('promoStatus').textContent = !a ? 'Belum ada promo aktif. Transaksi memakai harga normal.' : promoToday(a) ? a.name + ' sedang berlaku dan dipasang otomatis di kasir.' : a.name + ' dipilih, tetapi di luar jadwal hari ini sehingga belum dipasang.';
+  buildMenuChecks(checkedMenu()); kindUI();
+  $('pList').innerHTML = D.promos.length ? D.promos.map(p => `<div class="line"><div><b>${esc(p.name)}</b> ${D.activePromo === p.id ? '<span class="badge ready" style="background:var(--ok);color:#fff">Aktif</span>' : ''}<div class="mute">${esc(promoDesc(p))}</div></div>
+    <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end"><button class="btn s" data-pa="${esc(p.id)}" style="padding:7px 10px">${D.activePromo === p.id ? 'Nonaktifkan' : 'Aktifkan'}</button><button class="btn s" data-pe="${esc(p.id)}" style="padding:7px 10px">Ubah</button><button class="btn d" data-px="${esc(p.id)}" style="padding:7px 10px">${promoDel === p.id ? 'Hapus?' : '✕'}</button></div></div>`).join('') : '<div class="mute">Belum ada promo.</div>';
+  $('pdList').innerHTML = D.discounts.length ? D.discounts.map(d => `<div class="line"><span>${esc(d.name)} · ${d.type === 'pct' ? d.value + '%' : rp(d.value)}</span><button class="btn d" data-pd="${esc(d.id)}" style="padding:6px 11px">${pdDel === d.id ? 'Hapus?' : '✕'}</button></div>`).join('') : '<div class="mute">Belum ada diskon cepat.</div>';
+}
+$('pKind').addEventListener('change', kindUI);
+$('pCancel').addEventListener('click', resetPromoForm);
+$('pSave').addEventListener('click', () => {
+  const name = $('pName').value.trim(), kind = $('pKind').value, type = $('pType').value, value = Number($('pVal').value);
+  const x = Math.round(Number($('pX').value)), y = Math.round(Number($('pY').value)), items = kind === 'order' ? [] : checkedMenu();
+  const days = [...document.querySelectorAll('#pDays input:checked')].map(i => Number(i.value)), from = $('pFrom').value, to = $('pTo').value;
+  if (!name) return toast('Nama promo wajib diisi');
+  if (kind !== 'bxgy' && (!(value > 0) || (type === 'pct' && value > 100))) return toast('Nilai diskon tidak valid');
+  if (kind === 'item' && !items.length) return toast('Pilih minimal satu menu');
+  if (kind === 'bxgy' && (!(x >= 1) || !(y >= 1))) return toast('Isi jumlah beli dan gratis (minimal 1)');
+  if (from && to && from > to) return toast('Tanggal mulai harus sebelum tanggal akhir');
+  const obj = { id: editPromoId || uid(), name, kind, type, value: kind === 'bxgy' ? 0 : value, x: x >= 1 ? x : 1, y: y >= 1 ? y : 1, items, days, from, to };
+  const i = D.promos.findIndex(p => p.id === obj.id);
+  if (i >= 0) D.promos[i] = obj; else D.promos.push(obj);
+  save(); resetPromoForm(); toast('Promo disimpan'); render();
+});
+$('pList').addEventListener('click', e => {
+  const a = e.target.closest('[data-pa]'), ed = e.target.closest('[data-pe]'), x = e.target.closest('[data-px]');
+  if (a) { D.activePromo = D.activePromo === a.dataset.pa ? null : a.dataset.pa; save(); toast(D.activePromo ? 'Promo diaktifkan' : 'Promo dinonaktifkan'); render(); }
+  else if (ed) {
+    const p = D.promos.find(i => i.id === ed.dataset.pe); if (!p) return;
+    editPromoId = p.id; $('pfTitle').textContent = 'Ubah promo'; $('pName').value = p.name; $('pKind').value = p.kind; $('pType').value = p.type;
+    $('pVal').value = p.value || ''; $('pX').value = p.x; $('pY').value = p.y; $('pFrom').value = p.from; $('pTo').value = p.to;
+    document.querySelectorAll('#pDays input').forEach(c => c.checked = p.days.includes(Number(c.value)));
+    buildMenuChecks(p.items); kindUI(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (x) {
+    if (promoDel === x.dataset.px) { D.promos = D.promos.filter(p => p.id !== promoDel); if (D.activePromo === promoDel) D.activePromo = null; promoDel = null; save(); toast('Promo dihapus'); }
+    else promoDel = x.dataset.px;
+    render();
+  }
+});
+
+/* ---------- loyalitas ---------- */
+const normPhone = p => { let d = String(p).replace(/\D/g, ''); if (d.startsWith('62')) d = '0' + d.slice(2); else if (d && !d.startsWith('0')) d = '0' + d; return d; };
+const lifeM = m => m.redeemed.reduce((a, r) => a + r.stamps, 0) + m.stamps.length;
+function findMembers(q) {
+  const ql = q.toLowerCase(), dg = q.replace(/\D/g, '');
+  return D.members.filter(m => m.name.toLowerCase().includes(ql) || (dg.length >= 3 && m.phone.includes(dg.startsWith('62') ? '0' + dg.slice(2) : dg)));
+}
+function registerMember(name, phone, consent, force) {
+  name = String(name).trim(); const ph = normPhone(phone);
+  if (!name) return 'Nama wajib diisi';
+  if (ph.length < 9 || ph.length > 14) return 'Nomor HP tidak valid';
+  if (!consent) return 'Centang persetujuan pelanggan dulu';
+  if (D.members.some(m => m.id === ph)) return 'Nomor ini sudah terdaftar';
+  const same = D.members.filter(m => m.name.trim().toLowerCase() === name.slice(0, 60).toLowerCase());
+  if (same.length && !force) return { dup: same };
+  const m = { id: ph, name: name.slice(0, 60), phone: ph, stamps: [], redeemed: [], consent: true, createdAt: new Date().toISOString() };
+  D.members.push(m); save(); return m;
+}
+const regKey = (n, p) => String(n).trim().toLowerCase() + '|' + normPhone(p);
+const dupMsg = list => 'Sudah ada anggota bernama "' + list[0].name + '" (' + list.slice(0, 3).map(m => m.phone).join(', ') + (list.length > 3 ? ', ...' : '') + '). Pastikan ini orang yang berbeda, lalu tekan lagi untuk tetap mendaftarkan.';
+function redeemReward(m) {
+  const T = D.loy.target; if (m.stamps.length < T) return false;
+  m.redeemed.push({ at: new Date().toISOString(), stamps: T }); m.stamps = m.stamps.slice(T); save();
+  toast('Penukaran dicatat: ' + D.loy.reward); return true;
+}
+function loyCard(m) {
+  const T = D.loy.target, n = m.stamps.length, dots = [];
+  for (let i = 1; i <= T; i++) dots.push(`<div class="ldot${i <= n ? ' f' : ''}">${i <= n ? '✓' : (i === T ? '🎁' : i)}</div>`);
+  return `<div class="loy"><h2>${esc(D.shop)}</h2><div class="who">${esc(m.name)} · ${esc(m.phone)}</div><div class="lgrid">${dots.join('')}</div>
+    <div class="foot"><span>${n} / ${T} stempel</span><span>${n >= T ? 'Hadiah siap: ' + esc(D.loy.reward) : (T - n) + ' lagi: ' + esc(D.loy.reward)}</span></div></div>`;
+}
+
+/* kasir: pilih anggota */
+function renderMemRes() {
+  const q = $('memQ').value.trim();
+  const list = q ? findMembers(q).slice(0, 6) : [];
+  $('memRes').innerHTML = !q ? '<div class="mute">Ketik nama atau nomor HP.</div>' : list.length ? list.map(m => `<div class="line" data-mid="${esc(m.id)}" style="cursor:pointer"><div><b>${esc(m.name)}</b><div class="mute">${esc(m.phone)}</div></div><span class="badge">${m.stamps.length}/${D.loy.target}</span></div>`).join('') : '<div class="mute">Tidak ditemukan.</div>';
+}
+$('btnMem').addEventListener('click', () => { memOpen = !memOpen; if (memOpen) { $('memQ').value = ''; renderMemRes(); } renderCart(); });
+$('btnMemOff').addEventListener('click', () => { curMember = null; redeemArm = null; renderCart(); });
+$('memQ').addEventListener('input', renderMemRes);
+$('memRes').addEventListener('click', e => { const r = e.target.closest('[data-mid]'); if (!r) return; curMember = r.dataset.mid; memOpen = false; redeemArm = null; renderCart(); });
+$('btnMemNew').addEventListener('click', () => {
+  const q = $('memQ').value.trim();
+  if (/^[\d+\s-]+$/.test(q)) $('kPhone').value = q; else if (q) $('kName').value = q;
+  $('memNewBox').classList.remove('hide');
+});
+$('kSave').addEventListener('click', () => {
+  const key = regKey($('kName').value, $('kPhone').value);
+  const r = registerMember($('kName').value, $('kPhone').value, $('kConsent').checked, dupArm === key);
+  if (typeof r === 'string') return toast(r);
+  if (r.dup) { dupArm = key; $('kDup').textContent = dupMsg(r.dup); $('kDup').classList.remove('hide'); $('kSave').textContent = 'Tetap daftarkan'; return; }
+  dupArm = null; $('kDup').classList.add('hide'); $('kSave').textContent = 'Simpan dan pilih';
+  curMember = r.id; $('kName').value = ''; $('kPhone').value = ''; $('kConsent').checked = false;
+  $('memNewBox').classList.add('hide'); memOpen = false; toast('Anggota terdaftar'); renderCart();
+});
+$('btnRedeemK').addEventListener('click', () => {
+  const m = D.members.find(x => x.id === curMember); if (!m) return;
+  if (redeemArm !== m.id) { redeemArm = m.id; renderCart(); return; }
+  redeemReward(m); redeemArm = null; renderCart();
+});
+
+/* tab loyalitas */
+function fillLoy(force) {
+  if (!force && $('t-loyalitas').contains(document.activeElement)) return;
+  $('lTarget').value = D.loy.target; $('lReward').value = D.loy.reward;
+}
+function renderLoyalty() {
+  const T = D.loy.target, ym = dk().slice(0, 7);
+  const fresh = D.members.filter(m => dk(new Date(m.createdAt)).slice(0, 7) === ym).length;
+  $('lStats').innerHTML = [['Anggota', D.members.length], ['Anggota baru bulan ini', fresh], ['Total stempel', D.members.reduce((a, m) => a + lifeM(m), 0)], ['Hadiah ditukar', D.members.reduce((a, m) => a + m.redeemed.length, 0)], ['Siap tukar hadiah', D.members.filter(m => m.stamps.length >= T).length]]
+    .map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const q = $('lQ').value.trim();
+  const all = (q ? findMembers(q) : [...D.members]).sort((a, b) => a.name.localeCompare(b.name));
+  $('lList').innerHTML = all.length ? all.slice(0, 60).map(m => `<div class="line" data-mid="${esc(m.id)}" style="cursor:pointer"><div><b>${esc(m.name)}</b><div class="mute">${esc(m.phone)} · total ${lifeM(m)} stempel</div></div><span class="badge${m.stamps.length >= T ? ' ok' : ''}">${m.stamps.length}/${T}</span></div>`).join('') + (all.length > 60 ? '<div class="mute">Menampilkan 60 pertama. Gunakan pencarian.</div>' : '') : '<div class="mute">Belum ada anggota.</div>';
+  const m = D.members.find(x => x.id === selMember);
+  $('lDetail').innerHTML = m ? `<div class="box">${loyCard(m)}
+    <div class="mute" style="margin:8px 0">Total ${lifeM(m)} stempel · hadiah ditukar ${m.redeemed.length}× · terdaftar ${new Date(m.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+    <button class="btn" data-la="redeem" style="width:100%" ${m.stamps.length >= T ? '' : 'disabled'}>${redeemArm === m.id ? 'Yakin sudah memberi hadiah?' : 'Catat penukaran hadiah'}</button>
+    <div class="row" style="margin-top:8px"><button class="btn s" data-la="stamp">+ Stempel manual</button><button class="btn s" data-la="undo">Batalkan stempel terakhir</button></div>
+    <button class="btn d" data-la="del" style="margin-top:8px;width:100%">${memDel === m.id ? 'Yakin hapus anggota?' : 'Hapus anggota'}</button></div>` : '';
+  const top = [...D.members].sort((a, b) => lifeM(b) - lifeM(a)).filter(x => lifeM(x) > 0).slice(0, 5);
+  $('lTop').innerHTML = top.length ? top.map((x, i) => `<div class="line"><span>${i + 1}. ${esc(x.name)}</span><span class="badge">${lifeM(x)} stempel</span></div>`).join('') : '<div class="mute">Belum ada stempel.</div>';
+  fillLoy(false);
+}
+$('lQ').addEventListener('input', renderLoyalty);
+$('lList').addEventListener('click', e => { const r = e.target.closest('[data-mid]'); if (!r) return; selMember = r.dataset.mid; redeemArm = null; memDel = null; renderLoyalty(); });
+$('lNew').addEventListener('click', () => {
+  const q = $('lQ').value.trim();
+  if (/^[\d+\s-]+$/.test(q)) $('lPhone').value = q; else if (q) $('lName').value = q;
+  $('lNewBox').classList.remove('hide'); $('lName').focus();
+});
+$('lCancel').addEventListener('click', () => { dupArm = null; $('lDup').classList.add('hide'); $('lSave').textContent = 'Simpan'; $('lNewBox').classList.add('hide'); });
+['kName', 'kPhone'].forEach(i => $(i).addEventListener('input', () => { dupArm = null; $('kDup').classList.add('hide'); $('kSave').textContent = 'Simpan dan pilih'; }));
+['lName', 'lPhone'].forEach(i => $(i).addEventListener('input', () => { dupArm = null; $('lDup').classList.add('hide'); $('lSave').textContent = 'Simpan'; }));
+$('lSave').addEventListener('click', () => {
+  const key = regKey($('lName').value, $('lPhone').value);
+  const r = registerMember($('lName').value, $('lPhone').value, $('lConsent').checked, dupArm === key);
+  if (typeof r === 'string') return toast(r);
+  if (r.dup) { dupArm = key; $('lDup').textContent = dupMsg(r.dup); $('lDup').classList.remove('hide'); $('lSave').textContent = 'Tetap daftarkan'; return; }
+  dupArm = null; $('lDup').classList.add('hide'); $('lSave').textContent = 'Simpan';
+  $('lName').value = ''; $('lPhone').value = ''; $('lConsent').checked = false; $('lNewBox').classList.add('hide');
+  $('lQ').value = ''; selMember = r.id; toast('Anggota terdaftar'); renderLoyalty();
+});
+$('lDetail').addEventListener('click', e => {
+  const b = e.target.closest('[data-la]'); if (!b) return;
+  const m = D.members.find(x => x.id === selMember); if (!m) return; const a = b.dataset.la;
+  if (a === 'stamp') { if (m.stamps.length >= D.loy.target) return toast('Kartu penuh, catat penukaran hadiah dulu'); m.stamps.push({ at: new Date().toISOString(), tx: '' }); save(); toast('Stempel ditambah'); }
+  else if (a === 'undo') { if (!m.stamps.length) return toast('Belum ada stempel'); m.stamps.pop(); save(); toast('Stempel terakhir dibatalkan'); }
+  else if (a === 'redeem') { if (redeemArm !== m.id) { redeemArm = m.id; renderLoyalty(); return; } redeemReward(m); redeemArm = null; }
+  else if (a === 'del') { if (memDel !== m.id) { memDel = m.id; renderLoyalty(); return; } D.members = D.members.filter(x => x.id !== m.id); selMember = null; memDel = null; if (curMember === m.id) curMember = null; save(); toast('Anggota dihapus'); }
+  renderLoyalty();
+});
+$('lSaveSet').addEventListener('click', () => {
+  const t = Math.round(Number($('lTarget').value));
+  if (!(t >= 3 && t <= 20)) return toast('Jumlah stempel harus 3 sampai 20');
+  D.loy = { target: t, reward: $('lReward').value.trim() || '1 minuman gratis', oncePerDay: false }; save(); toast('Pengaturan disimpan'); renderLoyalty();
+});
+$('lCsv').addEventListener('click', async () => {
+  const rows = [['nama', 'hp', 'stempel_saat_ini', 'total_stempel', 'hadiah_ditukar', 'terdaftar']].concat(D.members.map(m => [m.name, m.phone, m.stamps.length, lifeM(m), m.redeemed.length, dk(new Date(m.createdAt))]));
+  const csv = rows.map(r => r.map(cell).join(',')).join('\n');
+  try { await navigator.clipboard.writeText(csv); toast('CSV disalin'); } catch (e) { toast('Gagal menyalin'); }
+});
+
+/* ---------- cadangan per periode ---------- */
+function bpRange() {
+  const m = $('bpMode').value, t = dk();
+  const back = n => { const d = new Date(); d.setDate(d.getDate() - n); return dk(d); };
+  let from, to = t;
+  if (m === 'd1') from = t; else if (m === 'd7') from = back(6); else if (m === 'd30') from = back(29); else if (m === 'mt') from = t.slice(0, 8) + '01';
+  else { from = $('bpFrom').value; to = $('bpTo').value; }
+  const ok = !!(from && to && from <= to);
+  const list = ok ? D.tx.filter(x => { const k = dk(new Date(x.at)); return k >= from && k <= to; }).sort((a, b) => a.no - b.no) : [];
+  return { from, to, ok, list };
+}
+function renderBp() {
+  $('bpCustom').classList.toggle('hide', $('bpMode').value !== 'cu');
+  const r = bpRange();
+  $('bpInfo').textContent = !r.ok ? 'Isi tanggal dari dan sampai dengan benar.' : r.list.length + ' transaksi · ' + r.from + ' s/d ' + r.to;
+}
+function dlFile(name, text, mime) {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return true; }
+  catch (e) { $('bText').classList.remove('hide'); $('bText').value = text; $('bText').select(); return false; }
+}
+['bpMode', 'bpFrom', 'bpTo'].forEach(i => $(i).addEventListener('change', renderBp));
+$('bpJson').addEventListener('click', () => {
+  const r = bpRange(); if (!r.ok) return toast('Isi tanggal dengan benar'); if (!r.list.length) return toast('Tidak ada transaksi pada periode ini');
+  const ok = dlFile('cadangan-transaksi-' + r.from + '_' + r.to + '.json', JSON.stringify({ partial: true, shop: D.shop, from: r.from, to: r.to, tx: r.list }, null, 1), 'application/json');
+  toast(ok ? 'Cadangan periode diunduh' : 'Salin teks di bawah dan simpan sebagai file');
+});
+$('bpCsv').addEventListener('click', () => {
+  const r = bpRange(); if (!r.ok) return toast('Isi tanggal dengan benar'); if (!r.list.length) return toast('Tidak ada transaksi pada periode ini');
+  const rows = [['no', 'tanggal', 'jam', 'metode', 'subtotal', 'diskon', 'total', 'status', 'anggota', 'item']].concat(r.list.map(t => {
+    const d = new Date(t.at);
+    return [t.no, dk(d), z(d.getHours()) + ':' + z(d.getMinutes()), t.method, t.sub, t.disc, t.total, t.void ? 'batal' : 'ok', t.memberName || '', t.items.map(i => i.qty + 'x ' + i.name).join('; ')];
+  }));
+  const ok = dlFile('laporan-transaksi-' + r.from + '_' + r.to + '.csv', '﻿' + rows.map(x => x.map(cell).join(',')).join('\n'), 'text/csv;charset=utf-8');
+  toast(ok ? 'CSV diunduh' : 'Salin teks di bawah dan simpan sebagai file .csv');
+});
+
+/* ---------- logo struk ---------- */
+$('logoUp').addEventListener('click', () => $('logoFile').click());
+$('logoSample').addEventListener('click', () => { D.logo = BRAND_LOGO; if (!D.address) D.address = BRAND_ADDRESS; save(); toast('Logo dan alamat bawaan dipasang'); render(); if (tab === 'data') $('dAddr').value = D.address; });
+$('logoDel').addEventListener('click', () => { D.logo = ''; save(); toast('Logo dihapus'); render(); });
+$('logoFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const fw = Math.max(1, Math.round(img.naturalWidth * k)), fh = Math.max(1, Math.round(img.naturalHeight * k));
+    const c0 = document.createElement('canvas'); c0.width = fw; c0.height = fh;
+    const x0 = c0.getContext('2d'); x0.fillStyle = '#fff'; x0.fillRect(0, 0, fw, fh); x0.drawImage(img, 0, 0, fw, fh);
+    const p0 = x0.getImageData(0, 0, fw, fh).data; let x1 = fw, y1 = fh, x2 = -1, y2 = -1;
+    for (let y = 0; y < fh; y++) for (let xx = 0; xx < fw; xx++) {
+      const i = (y * fw + xx) * 4;
+      if (0.299 * p0[i] + 0.587 * p0[i + 1] + 0.114 * p0[i + 2] < 235) { if (xx < x1) x1 = xx; if (xx > x2) x2 = xx; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+    }
+    if (x2 < 0) { x1 = 0; y1 = 0; x2 = fw - 1; y2 = fh - 1; }
+    const pad = Math.round(Math.max(x2 - x1, y2 - y1) * 0.04);
+    x1 = Math.max(0, x1 - pad); y1 = Math.max(0, y1 - pad); x2 = Math.min(fw - 1, x2 + pad); y2 = Math.min(fh - 1, y2 + pad);
+    const cw = x2 - x1 + 1, ch = y2 - y1 + 1, sc = Math.min(260 / cw, 180 / ch, 1);
+    const w = Math.max(1, Math.round(cw * sc)), h = Math.max(1, Math.round(ch * sc));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(c0, x1, y1, cw, ch, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h), px = d.data;
+    for (let i = 0; i < px.length; i += 4) { const g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2], v = g < 180 ? 0 : 255; px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255; }
+    x.putImageData(d, 0, 0); D.logo = c.toDataURL('image/png'); save(); URL.revokeObjectURL(url); toast('Logo disimpan'); render();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('File gambar tidak bisa dibaca'); };
+  img.src = url; e.target.value = '';
+});
+
+/* ---------- bahan, resep, HPP ---------- */
+const UNIT = { g: 'gram', ml: 'ml', pcs: 'pcs' };
+const f2 = n => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(n);
+let editIng = null, delIng = null, rcSel = null;
+const unitCost = g => g.qty > 0 ? g.price / g.qty : 0;
+const ingById = id => D.ingredients.find(x => x.id === id);
+function hppOf(menuId) {
+  const r = D.recipes[menuId]; if (!r || !r.length) return null;
+  return Math.round(r.reduce((a, x) => { const g = ingById(x.ing); return a + (g ? unitCost(g) * x.qty : 0); }, 0));
+}
+function resetIngForm() { editIng = null; $('ingTitle').textContent = 'Tambah bahan'; $('ingName').value = ''; $('ingQty').value = ''; $('ingPrice').value = ''; $('ingUnit').value = 'g'; }
+function renderHpp() {
+  $('ingList').innerHTML = D.ingredients.length ? D.ingredients.map(g => `<div class="line"><div><b>${esc(g.name)}</b><div class="mute">${f2(g.qty)} ${UNIT[g.unit]} = ${rp(g.price)} · Rp ${f2(unitCost(g))} per ${g.unit}</div></div><div class="row" style="flex:none"><button class="btn s" data-ie="${esc(g.id)}" style="padding:8px 12px">Ubah</button><button class="btn d" data-ix="${esc(g.id)}" style="padding:8px 12px">${delIng === g.id ? 'Hapus?' : '✕'}</button></div></div>`).join('') : '<div class="mute">Belum ada bahan. Tambahkan di atas.</div>';
+  if (!D.menu.some(m => m.id === rcSel)) rcSel = D.menu.length ? D.menu[0].id : null;
+  $('rcMenu').innerHTML = D.menu.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join(''); $('rcMenu').value = rcSel || '';
+  const keepIng = $('rcIng').value;
+  $('rcIng').innerHTML = D.ingredients.map(g => `<option value="${esc(g.id)}">${esc(g.name)} (${g.unit})</option>`).join('');
+  if (D.ingredients.some(g => g.id === keepIng)) $('rcIng').value = keepIng;
+  const sg = ingById($('rcIng').value); $('rcQtyLbl').textContent = sg ? 'Takaran (' + sg.unit + ')' : 'Takaran';
+  const r = (rcSel && D.recipes[rcSel]) || [], m = D.menu.find(x => x.id === rcSel);
+  $('rcLines').innerHTML = r.length ? r.map((x, i) => { const g = ingById(x.ing); return `<div class="line"><div><b>${esc(g ? g.name : '(bahan dihapus)')}</b><div class="mute">${f2(x.qty)} ${g ? g.unit : ''} · ${rp(g ? unitCost(g) * x.qty : 0)}</div></div><button class="btn d" data-rx="${i}" style="padding:6px 11px">✕</button></div>`; }).join('') : '<div class="mute">Belum ada resep untuk menu ini.</div>';
+  const h = m ? hppOf(m.id) : null;
+  $('rcSum').innerHTML = m && h != null ? [['Harga jual', rp(m.price)], ['HPP', rp(h)], ['Margin', rp(m.price - h) + (m.price ? ' (' + Math.round((m.price - h) / m.price * 100) + '%)' : '')]].map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('') : '';
+  $('rcCopy').innerHTML = '<option value="">Pilih menu...</option>' + D.menu.filter(x => x.id !== rcSel && (D.recipes[x.id] || []).length).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  const withR = D.menu.filter(x => hppOf(x.id) != null).length;
+  $('hpAll').innerHTML = `<div class="mute" style="margin-bottom:6px">${withR} dari ${D.menu.length} menu sudah punya resep.</div>` + (D.menu.length ? D.menu.map(x => { const hh = hppOf(x.id); return `<div class="line"><div><b>${esc(x.name)}</b><div class="mute">Harga ${rp(x.price)} · ${hh != null ? 'HPP ' + rp(hh) : 'HPP belum ada'}</div></div><span class="badge${hh == null ? ' v' : ''}">${hh != null ? (x.price ? Math.round((x.price - hh) / x.price * 100) + '%' : '-') : 'tanpa resep'}</span></div>`; }).join('') : '');
+}
+$('ingSave').addEventListener('click', () => {
+  const name = $('ingName').value.trim(), unit = $('ingUnit').value, qty = Number($('ingQty').value), price = Number($('ingPrice').value);
+  if (!name) return toast('Nama bahan wajib diisi');
+  if (!(qty > 0)) return toast('Isi kemasan harus lebih dari 0');
+  if ($('ingPrice').value === '' || !(price >= 0)) return toast('Harga beli tidak valid');
+  if (editIng) { const g = ingById(editIng); if (g) { g.name = name; g.unit = unit; g.qty = qty; g.price = price; } }
+  else D.ingredients.push({ id: uid(), name, unit, qty, price });
+  save(); resetIngForm(); toast('Bahan disimpan'); render();
+});
+$('ingCancel').addEventListener('click', resetIngForm);
+$('ingList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-ie]'), x = e.target.closest('[data-ix]');
+  if (ed) { const g = ingById(ed.dataset.ie); if (!g) return; editIng = g.id; $('ingTitle').textContent = 'Ubah bahan'; $('ingName').value = g.name; $('ingUnit').value = g.unit; $('ingQty').value = g.qty; $('ingPrice').value = g.price; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (x) {
+    const id = x.dataset.ix;
+    if (Object.values(D.recipes).some(rr => rr.some(q => q.ing === id))) { delIng = null; toast('Bahan masih dipakai di resep. Hapus dari resep dulu.'); render(); return; }
+    if (delIng === id) { D.ingredients = D.ingredients.filter(g => g.id !== id); delIng = null; save(); toast('Bahan dihapus'); } else delIng = id;
+    render();
+  }
+});
+$('rcMenu').addEventListener('change', () => { rcSel = $('rcMenu').value; render(); });
+$('rcIng').addEventListener('change', () => { const g = ingById($('rcIng').value); $('rcQtyLbl').textContent = g ? 'Takaran (' + g.unit + ')' : 'Takaran'; });
+$('rcAdd').addEventListener('click', () => {
+  if (!rcSel) return toast('Pilih menu dulu');
+  const id = $('rcIng').value, q = Number($('rcQty').value);
+  if (!id) return toast('Tambahkan bahan dulu di atas');
+  if (!(q > 0)) return toast('Isi takaran lebih dari 0');
+  const r = D.recipes[rcSel] = D.recipes[rcSel] || [], ex = r.find(x => x.ing === id);
+  if (ex) ex.qty = q; else r.push({ ing: id, qty: q });
+  save(); $('rcQty').value = ''; render();
+});
+$('rcLines').addEventListener('click', e => {
+  const b = e.target.closest('[data-rx]'); if (!b || !rcSel) return;
+  const r = D.recipes[rcSel] || []; r.splice(Number(b.dataset.rx), 1);
+  if (!r.length) delete D.recipes[rcSel];
+  save(); render();
+});
+$('rcCopyBtn').addEventListener('click', () => {
+  const from = $('rcCopy').value; if (!from || !rcSel) return toast('Pilih menu sumber resep');
+  if ((D.recipes[rcSel] || []).length && !confirm('Resep menu ini akan diganti. Lanjutkan?')) return;
+  D.recipes[rcSel] = D.recipes[from].map(x => ({ ...x })); save(); toast('Resep disalin, sesuaikan takarannya'); render();
+});
+
+/* ---------- render ---------- */
+function render() {
+  $('hShop').textContent = D.shop; document.title = D.shop + ' - POS';
+  $('logoPrev').classList.toggle('hide', !D.logo); $('logoNone').classList.toggle('hide', !!D.logo);
+  if (D.logo) $('logoPrev').src = D.logo;
+  renderWarn();
+  if (tab === 'kasir') { renderMenuGrid(); renderCart(); }
+  else if (tab === 'riwayat') renderHistory();
+  else if (tab === 'rekap') renderRekap();
+  else if (tab === 'menu') renderMenuAdmin();
+  else if (tab === 'hpp') renderHpp();
+  else if (tab === 'diskon') renderDiskon();
+  else if (tab === 'loyalitas') renderLoyalty();
+}
+load();
+$('hDate').value = dk(); $('rDate').value = dk();
+render();
+/* PWA: layanan offline (hanya aktif jika dibuka lewat alamat web, bukan file) */
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+</body>
+</html>
